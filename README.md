@@ -1,8 +1,8 @@
 # Smart Parking
 
-Smart parking for one pilot parking lot of a business center in Astana: live state of every space from cameras, a route to the nearest free space, and payment in the app on exit.
+A service for booking parking spaces near business centers in Astana, with entry by license plate.
 
-> See which spaces are free right now, drive straight to the nearest one, and pay in the app for exactly the time you stayed.
+> Book parking near your destination and drive in by license plate, with the price and terms clear in advance.
 
 **Status:** preparing a pilot at one partner business center.
 
@@ -12,19 +12,15 @@ Smart parking for one pilot parking lot of a business center in Astana: live sta
 
 - [Problem](#problem)
 - [Who it's for](#who-its-for)
-- [App screens](#app-screens)
-- [What the system does](#what-the-system-does)
-- [Space statuses](#space-statuses)
-- [Free-space counter and guarantee](#free-space-counter-and-guarantee)
-- [Entry, exit and payment](#entry-exit-and-payment)
-- [Personal data](#personal-data)
+- [Solution](#solution)
 - [MVP features](#mvp-features)
+- [How booked entry works](#how-booked-entry-works)
+- [Parking zone statuses](#parking-zone-statuses)
 - [Architecture](#architecture)
 - [Business model](#business-model)
 - [Pilot metrics](#pilot-metrics)
 - [Risks and open questions](#risks-and-open-questions)
 - [Roadmap](#roadmap)
-- [Documents](#documents)
 - [Team](#team)
 - [Working with the repository](#working-with-the-repository)
 
@@ -32,197 +28,174 @@ Smart parking for one pilot parking lot of a business center in Astana: live sta
 
 ## Problem
 
-**Drivers** cannot know in advance whether there is a free space in the business center's parking lot. Inside the lot they circle looking for one, even when free spaces exist somewhere else. Map services show free-space numbers without saying how old the data is or admitting when there is no data at all.
+**Drivers** find it hard to know in advance whether there will be a space near the building they need. Availability data goes stale, and finding the entrance and the space itself takes time.
 
-**Parking operators** cannot see whether the occupancy data they publish is right, have no simple way to close spaces for snow removal or repairs, and do not measure how often the data is wrong.
+**Parking owners** need to balance bookings with regular drive-ins, control access, and handle temporary closures: snow removal, repairs, technical failures.
 
-**What people use today:** 2GIS and Yandex Maps, the city parking service, driving in and looking, asking security.
+**What people use today:** 2GIS and Yandex Maps, the city parking service, showing up and hoping for the best, calling security, monthly passes, on-site parking management systems.
 
 ## Who it's for
 
 | Segment | Who | What they get |
 |---|---|---|
-| Drivers | Visitors and employees of the pilot business center | Live state of every space, a route to the nearest free one, a guaranteed space on entry while the counter shows free spaces, payment in the app |
-| Partner | Business center owner or parking operator | Live picture of the lot, closures and corrections with a reason, action log, data quality report, payments through a provider |
+| Drivers | Visitors and employees of business centers who need to park at a specific building by a specific time | A guaranteed space, the exact entrance, the final price before payment |
+| Partners | Business center owners and managers, parking operators | Revenue from unused quota, guest access management, booking control |
 
 **Early adopters:** tenants, employees and visitors of one partner business center. During the pilot, a designated representative works on the parking side.
 
-## App screens
+## Solution
 
-1. **Map** with one point: the pilot parking.
-2. **Parking scheme** of 15–30 spaces. Each space is colored by its state: free, occupied, temporarily unavailable, or unknown. The source and the time of the last update are shown.
-3. **Route** to the nearest free space on the scheme.
-4. **Entry and exit:** the driver marks entry in the app; on exit the driver sees the amount due and pays.
-5. **Account** with a phone number and an SMS code. Name, car number and trip history are not stored.
-
-The operator works in a separate **web panel**: closing spaces with a reason, corrections with a reason, action log, data quality report.
-
-## What the system does
-
-- **Space detection.** Cameras above each space detect whether it is occupied about once per second. If a camera is not sure or cannot see the space, the status is "unknown".
-- **Free-space counter.** The counter keeps the number of free and occupied spaces. The camera above the gate counts a car only when it crosses the entry or exit line, and uses the direction to tell entry from exit.
-- **Guarantee.** A driver who enters while the counter is above zero is guaranteed a free space. The guarantee covers the number of spaces, not a specific space.
-- **Reconciliation.** Every 10 seconds the counter is compared with the space cameras. If they differ by more than 2 spaces, the counter is set to the camera value and the difference is written to the log.
-- **Payment.** Parking time runs from the entry mark to exit and is charged at the parking's tariff. The payment is processed by an external payment provider; the system stores no cards and no card data.
-- **Operator panel.** Closing spaces with a reason, corrections with a reason, action log, data quality report.
-
-## Space statuses
-
-| Status | Meaning |
-|---|---|
-| Free | A fresh camera observation shows the space is empty |
-| Occupied | A fresh camera observation shows a vehicle in the space |
-| Temporarily unavailable | The operator closed the space (snow, repairs, other reason) |
-| Unknown | The camera is not sure, cannot see the space, or the data is stale |
-
-Each status always shows its **source** (camera / operator / system) and **last update time**. If no fresh observation arrives within the freshness limit (10 seconds, proposed), the space switches to "Unknown". An old value is never shown as current.
-
-## Free-space counter and guarantee
-
-```
- Gate camera                Counter                    Space cameras
- (entry / exit line)        free / occupied            (one view per space)
-        |                         |                            |
-        |  car crosses entry →    |                            |
-        |------------------------>|  occupied +1, free −1      |
-        |  car crosses exit ←     |                            |
-        |------------------------>|  occupied −1, free +1      |
-        |                         |                            |
-        |                         |<---- every 10 s: compare --|
-        |                         |  difference > 2 → set to cameras,
-        |                         |  write to the log
-```
-
-- The guarantee is decided when the driver marks entry: if the counter shows at least one free space, the driver is guaranteed one.
-- The guarantee is about **how many** spaces are free, not **which** one. The route points to the nearest free space but does not reserve it.
-- The system never gives more guarantees than the counter has free spaces.
-- If the gate camera is unavailable, the counter is shown as unknown and no guarantees are given.
-
-## Entry, exit and payment
-
-1. At the gate the driver taps **"I'm entering"**. The app shows the entry time and whether a free space is guaranteed.
-2. The driver follows the route to the nearest free space.
-3. When leaving, the driver taps **"I'm leaving"**. The app shows the time parked and the amount at the parking's tariff.
-4. The driver pays on the payment provider's page. Card details are entered only there.
-5. The session closes when the provider confirms the payment.
-
-## Personal data
-
-- The account is a phone number confirmed by an SMS code. Consent is collected at sign-in.
-- The system does not ask for or store the driver's name or car number, and keeps no trip history: after payment, the parking session is unlinked from the account.
-- License plates are not read. Camera images are processed on site and not stored.
-- Card data never enters the system.
-- Personal data is stored on servers in Kazakhstan.
+- A parking map with time selection and the **full price** shown before payment.
+- Bookings come from a **quota allocated by the partner**, not from the whole lot.
+- Facility details: exact entrance, pedestrian exit, height limit, covered or heated parking.
+- **Entry by license plate:** a camera reads the plate, the system checks the booking and opens the barrier.
+- **Honest data:** every status shows its source and last update time. If occupancy is unknown, we say so.
+- **Operator dashboard:** quota, closures, bookings, manual corrections with a stated reason, entry and exit log.
 
 ## MVP features
 
 ### Driver
 
-- [ ] Sign in with phone number and SMS code
-- [ ] Map with the pilot parking and the free-space counter
-- [ ] Parking scheme with four space states, source and update time
-- [ ] Route to the nearest free space
-- [ ] Entry mark with the guarantee shown
-- [ ] Exit: time parked and amount at the tariff
-- [ ] Payment through the payment provider
-- [ ] Delete account
+- [ ] Sign up and log in
+- [ ] Add a vehicle (license plate)
+- [ ] Map and list of parking lots with a facility card
+- [ ] Time slot selection, final price calculation
+- [ ] Booking and payment
+- [ ] Cancellation under the facility's rules, refunds
+- [ ] Notifications about bookings, changes and closures
+- [ ] Booking history
 
 ### Parking operator
 
-- [ ] Live overview: spaces, counter, camera health
-- [ ] Close and reopen spaces with a required reason
-- [ ] Correct a space state or the counter with a required reason
-- [ ] Action log, including automatic counter adjustments
-- [ ] Data quality report
+- [ ] Manage the quota of bookable spaces
+- [ ] Temporary closures (full and partial) with a reason
+- [ ] List of bookings and their statuses
+- [ ] Manual entry confirmation when the camera or barrier fails
+- [ ] Manual zone status correction with a required reason
+- [ ] Entry and exit log
 
 ### Platform
 
-- [ ] Per-space occupancy detection from overhead cameras
-- [ ] Entry and exit counting from the gate camera, with direction
-- [ ] Counter reconciliation with the cameras every 10 seconds
-- [ ] Payment provider integration with server-side confirmation
-- [ ] Stale data shown as "unknown" in the backend and in the app
+- [ ] Integration with the partner's access system (camera / barrier)
+- [ ] Track confirmed future bookings separately from current occupancy
+- [ ] Store event history for auditing and metrics
+
+## How booked entry works
+
+```
+Driver                  Platform                  Facility (camera + barrier)
+   |  booking + plate       |                                |
+   |----------------------->|                                |
+   |  confirmation, price   |                                |
+   |<-----------------------|                                |
+   |                        |      plate read at entrance    |
+   |                        |<-------------------------------|
+   |                        |  check: is there a valid       |
+   |                        |  booking for this plate/time?  |
+   |                        |------------------------------->|
+   |                        |   yes → open barrier           |
+   |                        |   no / failure → operator      |
+```
+
+**Fallback:** if the plate isn't recognized or the integration is down, the operator looks up the booking and confirms entry manually. The event is logged as a "manual entry".
+
+## Parking zone statuses
+
+| Status | Meaning |
+|---|---|
+| Spaces available | Current data shows free spaces |
+| Full | Current data shows no free spaces |
+| Closed | The operator closed the zone (snow, repairs, failure) |
+| Unknown | No data, or the data is stale |
+
+Each status always shows its **source** (sensor / camera / operator) and **last update time**. If the data is older than the allowed threshold, the status automatically switches to "Unknown".
 
 ## Architecture
 
-> Draft, to be refined during development. Details: [docs/06-architecture/architecture.md](docs/06-architecture/architecture.md).
+> Draft, to be refined during development. The tech stack is not decided yet.
 
 ```
 ┌──────────────────┐   ┌──────────────────┐
-│ Driver mobile    │   │ Operator         │
-│ app              │   │ web panel        │
+│ Mobile           │   │ Operator         │
+│ app              │   │ dashboard (web)  │
 └────────┬─────────┘   └────────┬─────────┘
-         │   HTTPS / WebSocket  │
+         │        HTTPS / API   │
          └──────────┬───────────┘
             ┌───────▼────────┐
             │  Backend API   │── payment provider
-            │  (Kazakhstan)  │── SMS provider
-            │                │
-            └───┬────────▲───┘
-                │        │ statuses, gate events
-        ┌───────▼──┐  ┌──┴─────────────────────┐
-        │ Database │  │ Edge device at the site │
-        │          │  │ space cameras → states  │
-        └──────────┘  │ gate camera → crossings │
-                      └─────────────────────────┘
+            │                │── notifications (push / SMS)
+            │                │── maps
+            └───┬────────┬───┘
+                │        │
+        ┌───────▼──┐  ┌──▼─────────────────┐
+        │ Database │  │ Access system      │
+        │(bookings,│  │ integration gateway│
+        │  log)    │  │ (camera, barrier)  │
+        └──────────┘  └────────────────────┘
+                │
+        ┌───────▼──────────────┐
+        │ ML modules           │
+        │ (plate recognition,  │
+        │  occupancy forecast, │
+        │  data quality)       │
+        └──────────────────────┘
 ```
 
 **Core backend modules:**
 
-- **Status engine:** current state of every space, source, update time, staleness rule.
-- **Counter and reconciliation:** free and occupied counts from gate events, comparison with the cameras every 10 seconds.
-- **Sessions and guarantees:** entry mark, guarantee decision, exit, amount at the tariff.
-- **Payments:** creating a payment at the provider, confirming it by the provider's callback.
-- **Auth:** phone and SMS code for drivers, login and password for operators.
-- **Closures and corrections:** operator actions with a required reason.
-- **Audit and reports:** action log and data quality report.
+- **Users and vehicles:** accounts, license plates.
+- **Facilities:** parking lots, zones, entrances, features, rates.
+- **Quotas and availability:** spaces allocated for booking, closures, overlap checks.
+- **Bookings:** booking lifecycle (created → paid → fulfilled / cancelled / no-show).
+- **Payments:** payment, refunds, compensation.
+- **Access:** receiving camera events, checking bookings, sending the open command, manual confirmation.
+- **Statuses and data:** current zone state, source, last update time, staleness rule.
+- **Audit:** entry and exit log, operator manual actions with reasons.
+
+**ML directions:**
+
+- License plate recognition, if the facility has no ready-made solution or its quality isn't good enough.
+- Forecasting occupancy and the likelihood of free spaces by time.
+- Detecting stale and incorrect statuses.
 
 ## Business model
 
-Not part of the pilot evaluation. Options after the pilot: a commission on each paid parking session, or a monthly fee for the operator panel and data quality reports. Parking payments themselves go to the parking owner and are not the platform's revenue.
+- **Main revenue:** a commission on every fulfilled paid booking, under a contract with the parking operator.
+- **Additional:** a one-time facility onboarding fee.
+- **Later:** a subscription for organizations to a parking management and data quality module.
+
+The commission and rates will be set based on pilot results. Total parking payments are not the platform's revenue.
+
+**Main costs:** facility survey, development, access system integration, servers, maps, connectivity, support, on-site visits, payment processing, refunds and compensation.
 
 ## Pilot metrics
 
 | Group | Metric |
 |---|---|
-| Detection quality | Per-space accuracy, share of occupied spaces shown as free, share of time in "unknown" |
-| Counter quality | Gate counting accuracy, number and size of reconciliation adjustments |
-| Guarantee | Guaranteed drivers who found no free space |
-| Convenience | Time from entering the lot to parking; time to pay on exit |
-| Payment | Share of sessions paid without problems; amount matches the tariff |
-| Operator effort | Corrections per day, time spent on parking questions |
+| Booking reliability | Share of fulfilled bookings among drivers who arrived within the booking terms |
+| Failures | "No space" cases, denied entries, requests for manual help |
+| Convenience | Time from arriving at the facility to parking |
+| Retention | Repeat paid bookings, cancellations, no-shows |
+| Data quality | Share of stale and incorrect statuses in spot checks, how fast the operator fixes them |
+| Unit economics | Revenue per booking after variable costs, facility servicing cost, partner's willingness to continue |
 
 ## Risks and open questions
 
-- **Cameras above each space.** 15–30 overhead cameras plus a gate camera must be installed or made available by the partner.
-- **Counter accuracy.** Turn-backs at the gate, cars close together and cars that do not park change the counter; reconciliation limits the error, but it must be measured.
-- **No barrier.** Cars without the app can still enter, so the guarantee holds only as far as the counter is right.
-- **Real payments.** A payment provider needs a merchant contract, most likely through the partner.
-- **Unpaid exits and forgotten entry marks.** Rules have to be agreed with the partner.
-- **Personal data.** Phone numbers are personal data: consent, minimal storage and hosting in Kazakhstan.
-- **Winter.** Snow and low light reduce detection accuracy; the system must show "unknown" rather than guess.
+- **Integration dependency.** Without access to the partner's cameras and barrier, entry by license plate doesn't work. Equipment compatibility must be checked in advance.
+- **Quota vs. regular drive-ins.** We need a mechanism that guarantees a free space for each booking, otherwise the core promise of the service breaks.
+- **Personal data.** License plates and trip history are personal data. We need user consent and rules for storage and deletion.
+- **Cancellation and no-show rules.** We need to define how long a booking is held, what happens when a driver is late, and who pays compensation if there's no space.
+- **Payments.** Choosing a payment provider that works well for users in Kazakhstan.
+- **Winter.** Snow removal and reduced capacity must be reflected in quotas and statuses quickly.
+- **Defensible advantage.** There isn't one yet. It will be built through quota agreements, proven integrations and a track record of fulfilled bookings.
 
 ## Roadmap
 
-1. **Pilot preparation:** agree on the cameras, the tariff and the payment provider with the partner; survey the lot.
-2. **MVP:** scheme with statuses, operator panel, counter and reconciliation.
-3. **Route, entry and payment:** route to the nearest free space, entry mark with the guarantee, payment on exit.
+1. **Pilot preparation:** choose the facility, survey it, agree on the quota and access to the entry system.
+2. **MVP:** booking, payment, operator dashboard, manual entry confirmation.
+3. **Integration:** automatic entry by license plate.
 4. **Pilot:** launch at one business center, collect metrics.
-5. **After the pilot:** decide the business model, consider more parking lots and forecasting.
-
-## Documents
-
-| # | Document |
-|---|---|
-| 1 | [Proposal](docs/01-proposal/proposal.md) |
-| 2 | [Literature review](docs/02-literature_review/literature_review.md) |
-| 3 | [Existing systems comparison](docs/03-systems_comparison/systems_comparison.md) |
-| 4 | [Technology comparison](docs/04-technology_comparison/technology_comparison.md) |
-| 5 | [Requirements](docs/05-requirements/requirements.md) |
-| 6 | [Architecture](docs/06-architecture/architecture.md) |
-| 7 | [Project management and risks](docs/07-project_management_and_risks/project_management_and_risks.md) |
-| 8 | [Verification plan](docs/08-verification_plan/vreification_plan.md) |
-| — | [Prototype screens](docs/ux-prototype/prototype.md) |
+5. **After the pilot:** set rates and commission, onboard more facilities, develop the ML modules.
 
 ## Team
 
