@@ -1,6 +1,6 @@
 # DIP-3. Literature Review
 
-**Project:** Smart Parking — booking parking spaces near business centers in Astana, with entry by license plate.
+**Project:** Smart Parking — live space availability, a route to the nearest free space, a guaranteed space on entry, and in-app payment for one pilot parking lot of a business center in Astana.
 
 **Team:** Ansar (backend, architecture), Bigali (frontend, machine learning).
 
@@ -34,7 +34,7 @@ This review answers three questions:
 
 Shoup [1] formalized **cruising for parking**: drivers circle in search of cheap curb parking instead of paying for off-street parking. His model predicts that cruising is more likely when curb parking is cheap relative to off-street parking, fuel is cheap, the stay is long, and the driver values time savings low. The paper argued that cruising is a largely overlooked source of urban congestion.
 
-**Relevance.** This is the base economic argument for our product: any time a driver spends searching is a cost, and a guaranteed space removes the search entirely. It also suggests that **price** matters. If an unreserved alternative is much cheaper, some drivers will still prefer to search rather than book.
+**Relevance.** This is the base economic argument for our product: any time a driver spends searching is a cost. Showing which spaces are free, routing to the nearest one, and guaranteeing a space on entry shorten the search. It also suggests that **price** matters: the driver pays for the actual time at the parking's tariff, and a much cheaper alternative nearby may still attract drivers who are willing to search.
 
 ### 2.2 Smart parking systems: architectures and sensing
 
@@ -48,7 +48,7 @@ Channamallu et al. [4] reviewed 124 publications and found that:
 - camera-based detection needs fewer sensors but has high installation cost because of the camera network;
 - systems based on vehicular ad hoc networks are adopted slowly because of cost and the need for on-board units.
 
-**Relevance.** The literature treats sensing as the expensive, site-specific part of any parking system. For a pilot at one business center, installing new per-space sensors is costly. Our design therefore **reuses the partner's existing access hardware** (entry camera and barrier) and separates two different kinds of information: confirmed future bookings and current occupancy.
+**Relevance.** The literature treats sensing as the expensive, site-specific part of any parking system. For our pilot the sensing set-up is the main hardware cost: **cameras above each space** plus **one camera above the gate**. The design separates two kinds of information: the per-space state from the overhead cameras, and a fast free-space counter from the gate camera, which are reconciled with each other.
 
 ### 2.3 Vision-based occupancy detection
 
@@ -60,7 +60,7 @@ Martynova et al. [7] (arXiv preprint) revisited deep learning methods for parkin
 
 **What is known.** Same-view accuracy is high and mostly solved. The hard problem is **generalization**: to new lots, camera angles, weather and occlusion.
 
-**Relevance.** Astana has long, snowy winters. Snow cover, low sun and covered lots are conditions that public benchmarks represent poorly. We cannot assume a published accuracy figure will hold at our site without local validation. This is one reason our product shows an explicit **"unknown"** status instead of guessing.
+**Relevance.** Astana has long, snowy winters. Snow cover, low sun and covered lots are conditions that public benchmarks represent poorly, and our overhead camera angle differs from the views in PKLot and CNRPark-EXT. We cannot assume a published accuracy figure will hold at our site without local validation. This is one reason our product shows an explicit **"unknown"** status instead of guessing.
 
 ### 2.4 Parking availability prediction
 
@@ -74,7 +74,7 @@ Channamallu et al. [9] reviewed 108 studies on occupancy prediction. Their findi
 
 **What is known.** Prediction works best with long, clean historical data and regular demand patterns.
 
-**Relevance.** A new pilot site has **no history**, so prediction cannot be a launch feature. It is planned as a later ML module (Bigali) once the platform has collected entry/exit logs and status history. Until then, the platform shows only observed data with its source and age.
+**Relevance.** A new pilot site has **no history**, so prediction cannot be a launch feature. It is planned as a later ML module (Bigali) once the platform has collected gate counts and status history. Until then, the platform shows only observed data with its source and age.
 
 ### 2.5 Reservation and pricing
 
@@ -86,7 +86,7 @@ Millard-Ball, Weinberger and Hampshire [11] evaluated **SFpark**, San Francisco'
 
 **What is known.** Two different levers reduce search: reservations, which give certainty to the individual driver, and pricing, which keeps some capacity free for everyone.
 
-**Relevance.** Our product relies on reservations from a **partner-allocated quota**. Following [10], we do not overbook: the core promise is that a booked driver gets a space. Dynamic pricing [11] is out of scope for the pilot, because prices are set by the parking operator under contract. It may become relevant later.
+**Relevance.** Our product does not take advance bookings. Instead, a driver who enters while the free-space counter is above zero is **guaranteed a space**. Following the finding on overbooking [10], the guarantee is never over-issued: the system never gives more guarantees than the counter has free spaces. Dynamic pricing [11] is out of scope for the pilot, because the tariff is set by the parking operator. It may become relevant later.
 
 ### 2.6 Automatic license plate recognition (ALPR)
 
@@ -96,7 +96,7 @@ Laroca et al. [13] then showed that popular ALPR datasets contain **near-duplica
 
 **What is known.** Modern ALPR is fast and accurate on benchmarks, but published numbers may overstate real-world accuracy. Plate layouts also differ by country, so models need data for the target region.
 
-**Relevance.** Kazakhstan plate formats are not the focus of the main public datasets. Entry by plate is therefore treated as a component that **can fail**. Every entry must have a **manual fallback** through the operator, and every failure should be logged so accuracy can be measured on our own data rather than taken from papers.
+**Relevance.** Kazakhstan plate formats are not the focus of the main public datasets, so published ALPR accuracy cannot be assumed for our site. The final concept therefore **does not use plate recognition**: the gate camera only counts vehicles crossing the entry or exit line, with direction, and car numbers are not stored. The same lesson applies to our own models: accuracy is measured on our own data rather than taken from papers.
 
 ### 2.7 Privacy and legal constraints
 
@@ -104,7 +104,7 @@ Woods [14] analyzed ANPR under European human rights law. The paper argues that 
 
 In Kazakhstan, the **Law "On Personal Data and Their Protection" No. 94-V** [15] requires consent before collecting personal data, limits collection and storage to what the stated purpose requires, and, since a 2015 amendment, requires personal databases to be kept on the territory of Kazakhstan.
 
-**Relevance.** A license plate linked to an account and trip history is personal data. The platform must collect **explicit consent**, store only what booking and entry require, define a **retention period** for entry/exit logs, and host personal data **inside Kazakhstan**. This is a direct backend and architecture constraint.
+**Relevance.** A license plate linked to an account and trip history is personal data, and so is a phone number. The driver account therefore holds **only a phone number**, stored in protected form. The platform collects **explicit consent** at sign-in, does not store names, car numbers or trip history, does not process license plates, and hosts personal data **inside Kazakhstan**. Card data never enters the system: payments are handled by an external provider. This is a direct backend and architecture constraint.
 
 ---
 
@@ -112,21 +112,21 @@ In Kazakhstan, the **Law "On Personal Data and Their Protection" No. 94-V** [15]
 
 | # | Source | Year | Type | Approach / focus | Key findings | Limitations | Use in our project |
 |---|---|---|---|---|---|---|---|
-| 1 | Shoup, *Transport Policy* | 2006 | Journal (foundational) | Economic model of cruising for parking | Cruising rises when curb parking is cheap relative to off-street parking; it is an overlooked source of congestion | Theoretical model, curb parking focus, US context | Core problem statement; price affects whether drivers book |
-| 2 | Lin, Rivano, Le Mouël, *IEEE T-ITS* | 2017 | Journal survey (foundational) | Taxonomy of smart parking research 2000–2016 | Three themes: information collection, system deployment, service dissemination | Pre-dates recent deep learning work | Structure of our architecture: sensing, booking logic, driver app |
-| 3 | Fahim, Hasan, Chowdhury, *Heliyon* | 2021 | Journal review | Comparison of sensors, networks, UI, methods | Sensing options differ in cost and suitability for environmental conditions | Broad overview, no field evaluation | Choosing to reuse existing site hardware instead of new sensors |
-| 4 | Channamallu et al., *Transportation Research Procedia* | 2023 | Conference review (124 sources) | IoT-based smart parking systems | WSNs reduce deployment cost; cameras need fewer sensors but cost more to install; VANET systems adopt slowly | Literature-based, no cost data for specific sites | Justifies a pilot built on existing cameras and barriers |
+| 1 | Shoup, *Transport Policy* | 2006 | Journal (foundational) | Economic model of cruising for parking | Cruising rises when curb parking is cheap relative to off-street parking; it is an overlooked source of congestion | Theoretical model, curb parking focus, US context | Core problem statement; drivers pay for actual time at the parking's tariff |
+| 2 | Lin, Rivano, Le Mouël, *IEEE T-ITS* | 2017 | Journal survey (foundational) | Taxonomy of smart parking research 2000–2016 | Three themes: information collection, system deployment, service dissemination | Pre-dates recent deep learning work | Structure of our architecture: sensing, status and counter logic, driver app |
+| 3 | Fahim, Hasan, Chowdhury, *Heliyon* | 2021 | Journal review | Comparison of sensors, networks, UI, methods | Sensing options differ in cost and suitability for environmental conditions | Broad overview, no field evaluation | Choice of sensing: overhead cameras per space and one gate camera |
+| 4 | Channamallu et al., *Transportation Research Procedia* | 2023 | Conference review (124 sources) | IoT-based smart parking systems | WSNs reduce deployment cost; cameras need fewer sensors but cost more to install; VANET systems adopt slowly | Literature-based, no cost data for specific sites | Camera installation is the main pilot cost; agreed with the partner before development |
 | 5 | de Almeida et al., *Expert Systems with Applications* | 2015 | Journal + dataset (foundational) | PKLot dataset; texture features + SVM | >99% accuracy on the same view, ~89% on unseen lots | Few lots, no snow, older methods | Shows generalization is the main risk for vision sensing |
-| 6 | Amato et al., *Expert Systems with Applications* | 2017 | Journal + dataset | Compact CNN on smart cameras; CNRPark-EXT | AlexNet-level accuracy at a fraction of the size; better generalization | European conditions; dataset from one site | Feasibility of on-camera occupancy detection as a future ML module |
+| 6 | Amato et al., *Expert Systems with Applications* | 2017 | Journal + dataset | Compact CNN on smart cameras; CNRPark-EXT | AlexNet-level accuracy at a fraction of the size; better generalization | European conditions; dataset from one site | Compact CNN for per-space classification on the edge device |
 | 7 | Martynova et al., arXiv | 2023 (v3 2024) | Preprint | Revisits deep learning for occupancy detection | Re-evaluates recent architectures on current datasets | Not peer-reviewed | Starting point for choosing occupancy models later |
 | 8 | Xiao et al., *IEEE T-ITS* | 2023 | Journal survey | Parking availability prediction methods | First dedicated survey; ML and DL both used; prediction reduces search time | Survey only, depends on data availability in cited works | Roadmap for the prediction module |
 | 9 | Channamallu et al., *Transportation Research Procedia* | 2023 | Review (108 studies) | Occupancy prediction models | Hybrid models most accurate; LSTM good for short-term; ARIMA for regular patterns | Requires historical data | Prediction postponed until pilot data exists |
-| 10 | Kaspi et al., *European Journal of Operational Research* | 2016 | Journal | Parking reservation policies (vehicle sharing) | Reservations help even with partial adoption; overbooking unlikely to help | Vehicle-sharing context, not business-center parking | No overbooking; quota-based guaranteed bookings |
+| 10 | Kaspi et al., *European Journal of Operational Research* | 2016 | Journal | Parking reservation policies (vehicle sharing) | Reservations help even with partial adoption; overbooking unlikely to help | Vehicle-sharing context, not business-center parking | Guarantees never exceed the free spaces on the counter |
 | 11 | Millard-Ball, Weinberger, Hampshire, *Transportation Research Part A* | 2014 | Journal (empirical) | Demand-responsive pricing (SFpark) | Rate changes met occupancy goals and cut cruising by ~50% | On-street parking in one US city | Pricing as a later lever; out of pilot scope |
-| 12 | Laroca et al., *IET Intelligent Transport Systems* | 2021 | Journal | YOLO-based layout-independent ALPR | ~96.8% end-to-end recognition across 8 datasets; real time | Benchmarks do not cover Kazakhstan plates | Reference design if the site lacks a usable ALPR camera |
-| 13 | Laroca et al., *IJCNN* | 2023 | Conference | Dataset bias in license plate recognition | Near-duplicates inflate accuracy; fair splits lower scores and change model ranking | Studies two datasets | Do not trust benchmark accuracy; measure on our own data; manual fallback |
-| 14 | Woods, *Journal of Information Rights, Policy and Practice* | 2017 | Journal (legal) | ANPR and data retention under European law | ANPR retention interferes with privacy; needs clear legal basis and proportionality | European legal framework | Minimize and time-limit plate data |
-| 15 | Law of RK No. 94-V | 2013 (amended) | Legal act | Personal data in Kazakhstan | Consent required; purpose limitation; local storage of personal databases | Legal text, not research | Consent flow, retention policy, hosting in Kazakhstan |
+| 12 | Laroca et al., *IET Intelligent Transport Systems* | 2021 | Journal | YOLO-based layout-independent ALPR | ~96.8% end-to-end recognition across 8 datasets; real time | Benchmarks do not cover Kazakhstan plates | One reason plate recognition is not used; the gate only counts crossings |
+| 13 | Laroca et al., *IJCNN* | 2023 | Conference | Dataset bias in license plate recognition | Near-duplicates inflate accuracy; fair splits lower scores and change model ranking | Studies two datasets | Do not trust benchmark accuracy; measure on our own data, split by day |
+| 14 | Woods, *Journal of Information Rights, Policy and Practice* | 2017 | Journal (legal) | ANPR and data retention under European law | ANPR retention interferes with privacy; needs clear legal basis and proportionality | European legal framework | No plate processing; minimal personal data |
+| 15 | Law of RK No. 94-V | 2013 (amended) | Legal act | Personal data in Kazakhstan | Consent required; purpose limitation; local storage of personal databases | Legal text, not research | Consent at sign-in, phone number only, hosting in Kazakhstan |
 
 ---
 
@@ -140,7 +140,7 @@ In Kazakhstan, the **Law "On Personal Data and Their Protection" No. 94-V** [15]
 6. **ALPR is mature on benchmarks**, but benchmark accuracy can be inflated and does not transfer automatically to new plate formats [12, 13].
 7. **Plate data is personal data** and is regulated: consent, minimization, retention and local storage [14, 15].
 
-**Gap.** Most work focuses on one component: sensing, prediction or recognition. Fewer studies address the operational side that decides whether a booking is actually fulfilled at the gate: integration with existing access systems, partner-allocated quotas, temporary closures, manual fallback, and honest reporting of data freshness. This is where our project focuses.
+**Gap.** Most work focuses on one component: sensing, prediction or recognition. Fewer studies address the operational side that decides whether the promise to the driver holds on site: keeping a free-space count right over time, reconciling it with per-space detection, temporary closures, operator corrections, and honest reporting of data freshness. This is where our project focuses.
 
 ---
 
@@ -150,11 +150,11 @@ In Kazakhstan, the **Law "On Personal Data and Their Protection" No. 94-V** [15]
 |---|---|
 | Occupancy detection generalizes poorly to new sites and weather [5, 6] | Status shows source and update time; stale or missing data is shown as **"unknown"**, not guessed |
 | Prediction needs historical data [8, 9] | No prediction at launch; collect logs during the pilot, add the ML module later |
-| Overbooking undermines reservations [10] | Bookings come only from a fixed **partner quota**; no overbooking |
-| ALPR accuracy may be lower than reported [13]; local plate formats differ [12] | Plate entry has a **manual operator fallback**; every recognition failure is logged and measured |
-| New sensors are expensive to deploy [4] | Pilot reuses the partner's existing camera and barrier after a compatibility check |
-| Plate data is personal and regulated [14, 15] | Explicit consent, minimal data, defined retention period, hosting in Kazakhstan |
-| Price affects booking vs. searching [1, 11] | Driver sees the full price before payment; pricing strategy is set after the pilot |
+| Overbooking undermines reservations [10] | No advance bookings; guarantees are limited by the **free-space counter** and never exceed it |
+| ALPR accuracy may be lower than reported [13]; local plate formats differ [12] | **No plate recognition**: the gate camera only counts line crossings with direction |
+| New sensors are expensive to deploy [4] | Camera set-up (above each space and above the gate) is agreed with the partner before development; scope is one lot of 15–30 spaces |
+| Plate data is personal and regulated [14, 15] | Phone number only, explicit consent, no names, car numbers or trip history, hosting in Kazakhstan |
+| Price affects whether drivers search or pay [1, 11] | Driver sees the amount at the parking's tariff before payment; pricing strategy is set after the pilot |
 | Most evidence comes from Europe, the US and Brazil | Winter conditions and local behaviour in Astana are validated in our own pilot, not assumed |
 
 ---
