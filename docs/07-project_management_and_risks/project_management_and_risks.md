@@ -18,7 +18,7 @@ This document describes how the team organizes the work, who is responsible for 
 
 ## 3. Git Repository and Task Tracking
 
-**Repository:** https://github.com/bgl96395/smart-parking-mobile-app
+**Repository:** https://github.com/ansarchik17/smart-parking-mobile-app
 **Task tracker:** YouTrack project [insert link], task prefix DIP-
 
 **Branching:**

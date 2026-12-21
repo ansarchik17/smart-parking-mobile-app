@@ -4,7 +4,7 @@
 - **Project title:** Smart Parking Mobile App (working name: Turaq)
 - **Team members:** Ansar Keles - backend and architecture, Bigali Nugmash - frontend and machine learning
 - **Supervisor:** Askar Khaimuldin
-- **Repository:** https://github.com/bgl96395/smart-parking-mobile-app
+- **Repository:** https://github.com/ansarchik17/smart-parking-mobile-app
 - **Task tracker:** https://bigali.youtrack.cloud/projects/SPM
 
 ## 2. Problem Statement
