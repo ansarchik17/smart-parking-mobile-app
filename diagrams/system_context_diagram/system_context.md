@@ -8,14 +8,14 @@ C4 level 1 view of the pilot: the Smart Parking system is shown as one box, and 
 
 | Element | Type | How it interacts | Data exchanged |
 |---|---|---|---|
-| Driver | Person | Mobile app; map without account, session and payment with a phone account | Summary, space states with source and time, route, guarantee status, timer, amount, payment result |
-| Parking operator | Person | Web panel, logged in | Spaces, counter, reconciliation results, closures, corrections, action log, quality report |
-| Administrator | Person | Web panel, `admin` role | Layout, cameras, distances, tariff, operator accounts, device tokens |
-| Space cameras | External system | Edge device reads each stream | Frames, processed in memory and never stored |
-| Gate camera | External system | Edge device reads the stream | Frames, processed in memory; only "crossing in/out + time" leaves the device |
-| 2GIS | External system | Map SDK called from the driver app | Map, route to the parking entrance |
-| Payment provider | External system | Backend creates a payment; the provider calls a signed webhook | Session id, amount, status, receipt link; no card data in our system |
-| SMS gateway | External system | Backend sends a one-time code | Phone number, code |
+| Driver | Person | Mobile app; map without account, sessions and payment with account | Summary, space states, route, session time, amount, payment result |
+| Parking operator | Person | Web panel, logged in | Spaces, closures, corrections, sessions, barrier state, audit log, quality report |
+| Administrator | Person | Web panel, `admin` role | Layout, space distances, tariff, operator accounts, device tokens |
+| Space camera | External system | Edge device reads its stream (RTSP) | Video frames, processed in memory and never stored |
+| Entry and exit cameras | External system | Edge device reads their streams (mode A only) | Video frames; only plate text and time leave the device |
+| 2GIS | External system | Map SDK and APIs called from the driver app | Map, route to the parking entrance, gas stations, EV chargers |
+| Payment provider | External system | Backend creates a payment; provider calls a webhook with the result | Session id, amount, payment status; no card data in our system |
+| SMS gateway | External system | Backend sends a one-time sign-in code | Phone number, code |
 | Time server (NTP) | External system | Edge device and server sync their clocks | Time only |
 
-**Outside the system on purpose:** booking a specific space; license plate recognition; a barrier; storing names, plates or trip history; push notifications; more than one parking.
+**Outside the system on purpose:** booking or reserving spaces, a physical barrier controller (simulated on the operator screen), real money (test mode only), push notifications.
