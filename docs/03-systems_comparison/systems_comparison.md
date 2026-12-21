@@ -1,7 +1,7 @@
 # Existing Systems Comparison
 
 ## 1. Purpose and Method
-This comparison identifies what existing solutions already offer for finding a free parking space, entering, paying and leaving, and where a gap remains for a system at one pilot parking of a business center in Astana that shows per-space data with its source and time, keeps a free-space counter with a count guarantee, and takes payment without collecting the driver's identity.
+This comparison identifies what existing solutions already offer for finding a free parking space, entering, paying, and leaving, and where a gap remains for an honest availability system at one business center in Astana.
 
 **Method:** each system was reviewed through its official website, app store description, or published documentation. Where a feature is stated only by the vendor, it is marked **(vendor claim)**. Where it was tested directly, the date and method are given. Vendor claims are not independently verified. App ratings are taken from the stores and must be re-checked with the date before submission.
 
@@ -17,44 +17,44 @@ Six systems were chosen to cover different approaches: a general map service, a 
 
 ## 3. Comparison Criteria
 1. **Free-space search:** does the driver see current free spaces before driving?
-2. **Per-space state:** is each space shown separately?
-3. **Source and time shown:** does it say where the data comes from and when it was updated?
-4. **Unknown state:** does it distinguish "no data" from "free" or "full"?
-5. **Route to a free space:** does it guide the driver to a specific free space?
-6. **Guarantee after entry:** is a driver who entered promised a space?
-7. **Payment in the app**.
-8. **Data about the driver:** does it require a plate, name or keep a trip history?
-9. **Operator control:** can the operator close spaces, correct data, see data quality?
-10. **Presence in Astana or Kazakhstan** and **user rating** (app stores).
+2. **Data freshness indication:** does it show when the data was last updated?
+3. **Unknown-state handling:** does it distinguish "no data" from "free" or "full"?
+4. **Route to a free space:** does it guide the driver to a specific free space?
+5. **Entry by plate:** does a camera read the plate at entry and exit?
+6. **Payment in the app:** can the driver pay for the stay in the app?
+7. **Barrier control:** does payment open the barrier?
+8. **Operator control:** can the operator correct data, close spaces, or resolve problem entries?
+9. **Presence in Astana or Kazakhstan.**
+10. **User rating** (app stores).
 
 ## 4. Comparison Table
 
-| Criterion | 2GIS / Yandex Maps | UIMS Parking (Astana) | Parqour (KZ) | Car ID / AI Parking (KZ) | Parquery (intl.) | Parkopedia (intl.) | **Turaq (this project)** |
-|---|---|---|---|---|---|---|---|
-| 1. Free-space search | Parking locations; free spaces not stated | Number of free spaces (app description) | No | Not stated | Occupancy from cameras (vendor claim) | Current data with prediction (vendor claim) | Yes |
-| 2. Per-space state | No | Not stated | No | No | Yes (vendor claim) | No | Yes, 4 states |
-| 3. Source and time | Not stated | Not stated | — | Not stated | Not stated | Not stated | Yes, per space |
-| 4. Unknown state | Not stated | Not stated | — | Not stated | Not stated | Not stated | Yes |
-| 5. Route to a free space | To the parking | Not stated | No | No | No | To the parking | Yes, to the nearest free space, with re-routing |
-| 6. Guarantee after entry | No | No | No | No | No | No | Yes, count guarantee |
-| 7. Payment in app | No | Yes, parking sessions | Yes (vendor claim) | QR payment: Kaspi, Halyk | No | Varies | Yes, real payment via provider |
-| 8. Driver data | — | To be checked | Plate (plate recognition) | Plate (plate recognition) | — | Not stated | Phone only; no name, plate or history |
-| 9. Operator control | No | Not stated | Management dashboard (vendor claim) | Guest access, reports, API | Dashboards and API | Not applicable | Closures, corrections, action log, quality report |
-| 10. Presence in KZ / rating | Yes / — | Yes, launched 14 September 2026 / to be checked | Yes / 2.2 Google Play, 3.7 App Store | Yes; Astana not stated / to be checked | Not stated / — | Not stated / — | Pilot at one site |
+| Criterion | 2GIS / Yandex Maps | UIMS Parking (Astana) | Parqour (KZ) | Car ID / AI Parking (KZ) | Parquery (intl.) | Parkopedia (intl.) |
+|---|---|---|---|---|---|---|
+| 1. Free-space search | Parking locations; free spaces not stated | Map shows the number of free spaces (app description) | No | Not stated | Occupancy from existing cameras (vendor claim) | Current data combined with prediction (vendor claim) |
+| 2. Freshness shown | Not stated | Not stated | — | Not stated | Not stated | Not stated |
+| 3. Unknown state | Not stated | Not stated | — | Not stated | Not stated | Not stated |
+| 4. Route to a free space | Route to the parking, not to a space | Not stated | No | No | No | Route to the parking |
+| 5. Entry by plate | No | Not stated | Yes (vendor claim) | Yes, plate recognition at entry | No | No |
+| 6. Payment in app | No | Yes, parking sessions | Yes (vendor claim) | QR payment: Kaspi, Halyk | No | Varies |
+| 7. Barrier control | No | Not stated | Yes (vendor claim) | Not stated | No | No |
+| 8. Operator control | No | Not stated | Management dashboard (vendor claim) | Guest access, reports, API | Dashboards and API | Not applicable |
+| 9. Presence in KZ | Yes | Yes, launched 14 September 2026 | Yes | Yes; Astana not stated | Not stated | Not stated |
+| 10. Rating | — | To be checked | 2.2 Google Play, 3.7 App Store | To be checked | — | — |
 
-**Sources:** 2GIS and Yandex Maps apps; UIMS Parking app description and official announcement; Parqour App Store page (https://apps.apple.com/kz/app/parqour/id1612020104) and Google Play page; Car ID / AI Parking vendor website; Parquery and Parkopedia product materials. All vendor claims are unverified. The UIMS and Parkopedia entries in row 8 must be checked before submission.
+**Sources:** 2GIS and Yandex Maps apps; UIMS Parking app description and official announcement; Parqour App Store page (https://apps.apple.com/kz/app/parqour/id1612020104) and Google Play page; Car ID / AI Parking vendor website; Parquery and Parkopedia product materials. All vendor claims are unverified.
 
 ## 5. Gap
 Two groups of products exist, and neither covers the whole trip:
-- **Search and map services** (2GIS, UIMS, Parkopedia) show where parkings are, and some show free spaces, but none clearly states the source and age of the data or what it shows when data is missing. None guides the driver to a specific free space, and none promises a space after entry.
-- **Access and payment systems** (Parqour, Car ID) handle entry, payment and the barrier, but identify the car by its plate and do not help the driver find a free space before arriving. Parqour's low ratings suggest that the driver experience is a weak point.
+- **Search and map services** (2GIS, UIMS, Parkopedia) show where parkings are, and some show free spaces, but none clearly states how fresh the data is or what it shows when data is missing. None guides the driver to a specific free space.
+- **Access and payment systems** (Parqour, Car ID) handle entry by plate, payment, and the barrier, but do not help the driver find a free space before arriving. Parqour's low ratings suggest that the driver experience is a weak point.
 
-The proposed system joins the two for one parking: **per-space states with source, time and "unknown"**, a **free-space counter with a count guarantee**, a route to the nearest free space, and payment on exit **without plates, names or trip history**.
+The proposed system joins the two for one site: **honest free-space information with freshness and "unknown"**, a route to the nearest free space, and a simple entry–payment–exit flow.
 
-This observation is based on public descriptions and store pages and has not been verified by direct testing. Direct tests of 2GIS, UIMS and Parqour at the pilot site, with dates, should be added before the pre-defense.
+This observation is based on public descriptions and store pages only and has not been verified by direct testing. Direct tests of 2GIS, UIMS and Parqour at the pilot site, with dates, should be added before the pre-defense.
 
 ## 6. Limitations
 - Vendor claims were not independently verified unless stated.
-- Ratings and features change over time; review dates must be recorded.
+- Ratings and features change over time; the review dates must be recorded.
 - Local solutions such as ParkWS and P360 are not in the main table and can be added if tested.
-- Booking of specific spaces was not evaluated because the chosen direction excludes it.
+- Booking features were not evaluated because the chosen direction excludes booking.

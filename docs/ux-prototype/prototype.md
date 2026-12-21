@@ -1,31 +1,40 @@
 # Smart Parking System — Prototype Screens
 
-> The screens follow the pilot concept: one connected parking; a camera above each space; a gate camera that counts cars; a count guarantee instead of booking; entry and exit marked in the app; real payment through a provider. Map tiles in the mockups are schematic; the real app uses the 2GIS map.
+> The screens below follow the new driver and operator flow: no booking; the driver sees honest availability, drives to the nearest free space, and pays on exit. Map tiles in the mockups are schematic; the real app uses the 2GIS map.
 
 ## Driver flow at a glance
-1. Open the app → map with one point, the pilot parking: "free 12, occupied 8, updated 3 s ago".
-2. Select the parking → schematic of 15–30 spaces colored by state, with source and time.
-3. "Route to the nearest free space" → path to the nearest Free space; or "no free spaces".
-4. "I have entered" → "Space guaranteed" if the counter was above zero.
-5. Parking → timer and current amount.
-6. "I am leaving" → "2 h 10 min, 1 000 ₸" → pay through the provider → "Paid" and a receipt.
-7. Payment failed → "payment failed, amount due"; try again; never charged twice.
+1. Open the app → city map with parking points and "free 12, occupied 8, updated 15 s ago".
+2. Select the parking → schematic of 15–30 spaces colored by state.
+3. "Route to the nearest free space" → route; or "no free spaces" and no route.
+4. Drive and park → the schematic updates; if the target is taken on the way, the route switches to the next free space.
+5. Entry → the camera reads the plate (mode A) or the driver taps "I have entered" (mode B).
+6. Parking → timer.
+7. Exit → "2 h 10 min, 1 000 ₸".
+8. Payment through the provider (test mode).
+9. "Exit allowed"; the operator's barrier screen shows "open".
+10. If payment fails → "payment failed, amount due"; no second charge; the operator sees the session.
 
 ---
 
-## Screen 1. Map
+## Screen 1. City map
 
-<img src="screens/01-city-map.png" alt="Map" width="300">
+<img src="screens/01-city-map.png" alt="City map" width="300">
 
-A 2GIS map of Astana with **one point**: the pilot parking at the partner business center. Under it is the summary from the free-space counter:
-- **free 12 · occupied 8 · updated 3 s ago**;
-- **unknown** (gray, dashed outline, "?") when the parking has sent nothing for more than 10 seconds. No numbers are shown then.
+The first screen. A 2GIS map of Astana. In the pilot there is one parking point: the partner business center.
 
-No sign-in is needed.
+Under the point is the summary:
+- **free 12 · occupied 8 · updated 15 s ago** (green when there are free spaces, red when there are none);
+- **unknown** (gray, dashed outline, "?") when the data is older than 30 seconds. No numbers are shown then, so old data never looks current.
 
-<img src="screens/01b-city-map-unknown.png" alt="Map, data unknown" width="300">
+The map also shows **gas stations** and **EV charging stations**, each type with its own icon. A small legend at the bottom explains the icons. Layers can be turned on and off.
 
-**Why:** the driver decides whether to go before leaving and always sees how fresh the numbers are.
+No sign-in is needed for this screen.
+
+<img src="screens/01b-city-map-unknown.png" alt="City map, data unknown" width="300">
+
+When the data is older than 30 seconds, the point shows **? unknown** with a dashed outline, and the card says that the number of free spaces is not known right now.
+
+**Why it is designed this way:** the driver decides whether to go before leaving, and always sees how fresh the numbers are.
 
 ---
 
@@ -33,22 +42,24 @@ No sign-in is needed.
 
 <img src="screens/02-parking-schematic.png" alt="Parking schematic" width="300">
 
-Every space (15–30) with its number and color:
+The driver taps the point. The schematic shows every space (15–30) with its number and color:
 
 | Color | State |
 |---|---|
 | Green | Free |
-| Red with a car | Occupied |
-| Gray with a lock | Temporarily unavailable (the reason is shown, for example "snow removal until 16:00") |
-| White, dashed, "?" | Unknown: the camera is not sure, cannot see the space, or has sent nothing for 10 s |
+| Red | Occupied |
+| Gray with a lock | Temporarily unavailable (tap shows the reason, for example "snow removal until 12:00") |
+| Light gray with "?" | Unknown |
 
-Tapping a space shows its **source** (camera C-15, operator, system), the reason for Unknown, and the **time of the last update**. The main button is **Route to the nearest free space**.
+The header repeats the summary and the update time. The entrance is marked with an arrow.
+
+At the bottom is the main button **Route to the nearest free space**.
 
 <img src="screens/02b-no-free-spaces.png" alt="No free spaces" width="300">
 
-With no Free space, there is no route, and the app warns that an entry now is **not guaranteed**. Unknown spaces are never counted as free.
+If there are no free spaces, the button is replaced by the message **No free spaces** and no route is offered. Unknown spaces are not counted as free.
 
-**Why:** the four states differ in color and shape, so they are readable in bright snow light and by color-blind drivers.
+**Why it is designed this way:** the four states are different in color and in shape, so they are readable in bright snow light and by color-blind drivers. Unknown spaces are never shown as free.
 
 ---
 
@@ -56,17 +67,17 @@ With no Free space, there is no route, and the app warns that an entry now is **
 
 <img src="screens/03-route.png" alt="Route" width="300">
 
-A 2GIS route to the parking entrance and, inside the parking, the path from the entrance to the target on the schematic: **Space 5 · 15 m from the entrance**, with its source and time.
+The 2GIS route to the parking entrance, with time and distance. A card at the bottom shows the target: **Space 5 · 15 m from the entrance**, with a mini schematic where the target is outlined.
 
-If the target is taken on the way, a banner says **Space 3 was taken. New space: 5.** The target is a suggestion, not a booking.
+If the target becomes occupied while the driver is on the way, a banner appears, for example **Space 3 was taken. New space: 5.** The mini schematic updates. If no free space is left, the banner says **No free spaces left**, and the route is stopped.
 
 ---
 
-## Screen 4. Sign in
+## Screen 4. Sign in and vehicle
 
 <img src="screens/04-sign-in.png" alt="Sign in" width="300">
 
-Shown only when the driver wants to mark entry. Phone number → SMS code → consent. A card lists what is stored: **phone number only**; no name, no car number, no trip history; card data stays with the payment provider.
+Shown the first time the driver needs a session (before entry in mode B, or from the profile in mode A). Phone number → SMS code → license plate (for example **777 ABA 01**) → consent to processing of the phone number and plate.
 
 ---
 
@@ -74,21 +85,21 @@ Shown only when the driver wants to mark entry. Phone number → SMS code → co
 
 <img src="screens/05-session.png" alt="Parking session" width="300">
 
-After **I have entered**: the guarantee status. Green **Space guaranteed** when the counter was above zero at entry ("you entered at 10:05 when 6 spaces were free"); otherwise "No free spaces at entry, no guarantee". The guarantee is for *a* free space, not a specific one.
+After entry. At the top: the plate and **Entered at 10:05** (by camera) or **Checked in at 10:05** (by app). In the center a large timer: **2 h 10 min**. Below: the tariff **500 ₸ / hour** and the current amount.
 
-A large timer (**2 h 10 min**), the tariff (**500 ₸ / hour**, first 15 min free) and the current amount. Main button: **I am leaving**. A link **Could not find a free space?** reports a guarantee violation to the operator.
+In mode B the screen has the button **I am leaving**. In mode A the exit is recorded by the exit camera.
 
 ---
 
 ## Screen 6. Exit and payment
 
-<img src="screens/06-payment.png" alt="Payment" width="300"> <img src="screens/06b-payment-success.png" alt="Paid" width="300"> <img src="screens/06c-payment-failed.png" alt="Payment failed" width="300">
+<img src="screens/06-payment.png" alt="Payment" width="300"> <img src="screens/06b-payment-success.png" alt="Exit allowed" width="300"> <img src="screens/06c-payment-failed.png" alt="Payment failed" width="300">
 
-After **I am leaving**: **2 h 10 min · 1 000 ₸** and **Pay 1 000 ₸**. The button opens the provider's payment page; the card is entered there and not stored by the system. This is a real payment to the partner's merchant account.
+After the exit is recorded: **2 h 10 min · 1 000 ₸** and the button **Pay 1 000 ₸**. The button opens the payment provider's page. A **Test mode** badge reminds that no real money is charged.
 
 Results:
-- **Paid** (green): the provider's receipt; the session is closed and unlinked from the account, so no trip history is kept.
-- **Payment failed · amount due 1 000 ₸** (red): nothing charged; try again; the same session is never charged twice.
+- **Exit allowed** (green): payment succeeded. The barrier screen at the exit shows "open".
+- **Payment failed · amount due 1 000 ₸** (red): exit is not allowed. The driver can try again; the same session is never charged twice. Text: "The operator can see your session and will help you."
 
 ---
 
@@ -96,41 +107,50 @@ Results:
 
 <img src="screens/07-operator-overview.png" alt="Operator overview" width="800">
 
-**Menu:** Overview, Closures, Corrections, Action log, Quality report.
+**Left menu:** Overview, Sessions, Closures, Corrections, Audit log, Quality report, Barrier screen.
 
-**Counters:** counter (free), cameras (free), occupied, unavailable / unknown, and the **last reconciliation** (time, difference, kept/adjusted/skipped).
+**Header:** parking name and **camera data updated 3 s ago** (turns red after 30 s).
 
-**Spaces** with the same colors as the driver app; a click shows state, source, time and the actions *Close with reason* and *Correct with reason*.
+**Counters:** Free 12 · Occupied 8 · Unavailable 2 · Unknown 0 · Open sessions 9.
 
-**Needs attention:** guarantee violations, counter adjustments, cameras with long Unknown periods.
+**Schematic** with the same colors as the driver app. Clicking a space opens: state, source, time, and actions **Close with reason** and **Correct state with reason**.
 
----
-
-## Screen 8. Closures and corrections
-
-<img src="screens/08-operator-corrections.png" alt="Closures and corrections" width="800">
-
-Close spaces with a **required reason** and an optional end time. Correct a space state (the detected value is kept, the correction expires after 15 minutes) or the **counter**, always with a reason. Active closures can be reopened.
+**Open sessions:** plate, entry time, duration, state.
 
 ---
 
-## Screen 9. Action log
+## Screen 8. Operator panel: sessions that need attention
 
-<img src="screens/09-operator-log.png" alt="Action log" width="800">
+<img src="screens/08-operator-sessions.png" alt="Sessions that need attention" width="800">
 
-Who (operator, `system`, driver report), when, what, before → after, reason. Automatic reconciliation results and counter adjustments appear next to operator actions. Entries cannot be edited or deleted.
+| Plate | Entry | Problem | Actions |
+|---|---|---|---|
+| — | 12:02 | Plate not recognized | Enter plate |
+| 482 BCD 02 | 09:10 → 12:15 | Payment failed, 1 500 ₸ due, not charged | Allow exit / Close |
+| 125 KTA 01 | yesterday 18:40 | No exit recorded | Close |
+
+Every action needs a **reason** and is written to the audit log. **Allow exit** shows "open" on the barrier screen.
 
 ---
 
-## Screen 10. Data quality report
+## Screen 9. Barrier screen (simulated)
+
+<img src="screens/09-barrier.png" alt="Barrier screen" width="800">
+
+A full-screen page shown at the exit. By default: **CLOSED** (red). After a successful payment or an operator's allow: **OPEN · 777 ABA 01** (green) for 30 seconds, then back to closed.
+
+---
+
+## Screen 10. Audit log and quality report
 
 <img src="screens/10-operator-report.png" alt="Quality report" width="800">
 
-For a chosen period:
-- share of time with Unknown state, per space and camera, with the main reason;
-- number of corrections (space and counter);
-- reconciliation runs, adjustments, skips and the largest difference;
-- guarantee violations out of guaranteed entries;
-- failed payments.
+**Audit log:** who, when, what, before/after, reason. Entries cannot be edited or deleted.
 
-**Why:** the operator steps in only when automation fails, every manual action has a reason, and the pilot gets data on how reliable the system really is.
+**Quality report** for a chosen period:
+- share of time with Unknown state;
+- number of manual corrections;
+- number of failed plate recognitions;
+- number of failed payments and of sessions resolved by the operator.
+
+**Why it is designed this way:** the operator steps in only when automation fails, and every manual action has a reason. This gives the pilot data on how reliable the system really is.
