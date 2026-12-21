@@ -7,10 +7,10 @@ This document describes how the team organizes the work, who is responsible for 
 
 | Member | Role | Git branch | Main responsibilities |
 |---|---|---|---|
-| Ansar Keles | Backend and architecture | ansar-branch | System architecture, backend services, status logic, database, access to partner data, hosting and personal-data handling, local device integration |
-| Bigali Nugmash | Frontend and machine learning | bigali-branch | Driver mobile app, operator web interface, image collection, labeling, classification model, evaluation and error analysis |
+| Ansar Keles | Backend and architecture | ansar-branch | System architecture, backend services, status logic, free-space counter, guarantee and reconciliation, sessions, tariffs, real payment integration, database, partner agreements (cameras, merchant account), hosting and personal-data handling, edge device integration |
+| Bigali Nugmash | Frontend and machine learning | bigali-branch | Driver mobile app (2GIS map, schematic, route, entry/exit and payment screens), operator web interface, image collection, labeling, CNN and SVM models, gate counter (detection, tracking, line crossing), evaluation and error analysis |
 | Askar Khaimuldin | Supervisor | — | Reviews key deliverables, confirms decisions, provides feedback |
-| [Partner representative] | Site contact (external) | — | Provides camera access, confirms reference states during evaluation |
+| [Partner representative] | Site contact (external) | — | Allows mounting of space cameras and the gate camera, signs the merchant agreement, confirms reference states during evaluation |
 
 **Shared responsibilities:** both members take part in user interviews, pilot site visits, the requirements, and the final report. Each member reviews the other member's pull requests before merging.
 
@@ -18,7 +18,7 @@ This document describes how the team organizes the work, who is responsible for 
 
 ## 3. Git Repository and Task Tracking
 
-**Repository:** https://github.com/bgl96395/smart-parking-mobile-app
+**Repository:** https://github.com/ansarchik17/smart-parking-mobile-app
 **Task tracker:** YouTrack project [insert link], task prefix DIP-
 
 **Branching:**
@@ -45,9 +45,9 @@ Each task in YouTrack has a responsible person, an expected outcome, acceptance 
 | E2. Literature and comparisons | Literature review, system and technology comparison | Both |
 | E3. Requirements and architecture | Requirements, architecture, diagrams | Ansar Keles |
 | E4. Prototype and interface design | Mockups, driver app screens, operator panel design | Bigali Nugmash |
-| E5. Backend and integration | Status service, database, access control logic, local device integration | Ansar Keles |
-| E6. Driver app and operator panel | Driver mobile app, operator web interface | Bigali Nugmash |
-| E7. Data and model | Image collection, labeling, training, validation | Bigali Nugmash |
+| E5. Backend and integration | Status service, counter and reconciliation, database, sessions, tariffs, real payments, edge device integration | Ansar Keles |
+| E6. Driver app and operator panel | Driver mobile app with 2GIS map, schematic and route, entry/exit and payment screens; operator web interface with closures, corrections, log and report | Bigali Nugmash |
+| E7. Data and model | Space image collection, labeling, CNN training, SVM baseline, gate counter on local video, validation | Bigali Nugmash |
 | E8. Evaluation | Verification plan, baseline, scenarios, technical and usage evaluation | Both |
 | E9. Project management | Repository, reviews, supervisor meetings, final report | Both |
 
@@ -55,8 +55,8 @@ Each task in YouTrack has a responsible person, an expected outcome, acceptance 
 
 | Milestone | Target date | Deliverables | Git tag |
 |---|---|---|---|
-| M1. Pre-defense 1 | 24 October 2026 | Proposal, relevance evidence, literature review, comparisons, requirements, diagrams, prototype materials, verification plan, YouTrack board | pre-defense-1 |
-| M2. Pre-defense 2 | [date set by department] | Local dataset collected, baseline measured, first model results, core of the app implemented | pre-defense-2 |
+| M1. Pre-defense 1 | 24 October 2026 | Proposal, relevance evidence, literature review, comparisons, requirements, architecture and diagrams, prototype materials, verification plan, YouTrack board | pre-defense-1 |
+| M2. Pre-defense 2 | [date set by department] | Local dataset collected, baseline measured, first model results, core of the app implemented: map, schematic, route, counter and reconciliation, sessions, sandbox payments | pre-defense-2 |
 | M3. Final pre-defense | [date set by department] | Working pilot, technical and usage evaluation, complete report | final-pre-defense |
 
 **Note on M1:** the project guidelines require the repository to show analysis, design, planning, and supervision. A complete application is not required at this stage.
@@ -73,8 +73,9 @@ Each task in YouTrack has a responsible person, an expected outcome, acceptance 
 
 | Dependency | Needed for | Owner | Status |
 |---|---|---|---|
-| Access agreement with the partner | Camera access, site visits, baseline | Ansar Keles | Open |
-| Camera with a view of the spaces | Image collection, classification | Partner | Open |
+| Access agreement with the partner | Camera mounting, site visits, baseline | Ansar Keles | Open |
+| Space cameras (15–30) and gate camera mounted, with power and network | Image collection, classification, counting | Partner with the team | Open |
+| Merchant agreement between the partner and the payment provider | Real payments | Partner, Ansar Keles | Open |
 | Confirmed hosting location in Kazakhstan | Storage of any personal data | Ansar Keles with supervisor | Open |
 | Local image collection | Training and test sets | Bigali Nugmash | Not started |
 | Operator contact for corrections | Operator panel testing | Partner | Open |
@@ -86,20 +87,25 @@ Likelihood and impact are each rated Low (1), Medium (2), or High (3). Priority 
 
 | ID | Risk | Likelihood | Impact | Priority | Mitigation | Owner | Trigger / early warning |
 |---|---|---|---|---|---|---|---|
-| R1 | Partner does not grant camera or site access | Medium (2) | High (3) | 6 | Secure a signed agreement before M1; identify a second candidate site; if no camera is available, use the manual reallocation option from the proposal | Ansar Keles | No written agreement by mid-October |
-| R2 | Camera view does not cover the spaces well enough | Medium (2) | High (3) | 6 | Check the view during the first site visit; adjust camera position with the partner; reduce the number of spaces in scope | Bigali Nugmash | Fewer than 15 spaces clearly visible on the site visit |
-| R3 | Classification accuracy under snow is below target | High (3) | High (3) | 9 | Collect snow data early; use object detection as fallback (technology comparison, Decision 1); report honest results if targets are missed | Bigali Nugmash | Snow-day accuracy below 80% in validation |
-| R4 | Not enough snow or night days during the project period | Medium (2) | Medium (2) | 4 | Start collection as early as access is granted; state the gap in the report instead of extrapolating | Bigali Nugmash | Fewer than 2 snow days collected by week 4 |
-| R5 | Labeling takes longer than planned | High (3) | Medium (2) | 6 | Set up the labeling tool and protocol first; label in fixed daily batches; use the kappa check to limit rework | Bigali Nugmash | Fewer than 1,000 labeled samples by week 3 |
-| R6 | Team member availability drops during the project | Medium (2) | High (3) | 6 | Keep documentation and code in the repository; each task has a clear owner and acceptance criteria | Both | Two consecutive YouTrack deadlines missed |
-| R7 | Scope grows (reservations, payments, barrier control added) | Medium (2) | High (3) | 6 | Keep the out-of-scope list in the proposal; new features require supervisor approval and a change entry in YouTrack | Both | New tasks outside the requirements list |
-| R8 | Personal data rules not confirmed in time, blocking data collection | Medium (2) | High (3) | 6 | Ask the supervisor for the rule and hosting decision before collection; collect occupancy-only images without license plates | Ansar Keles | Hosting decision not confirmed by M2 |
-| R9 | Local device hardware fails or is incompatible with the camera | Low (1) | High (3) | 3 | Choose a device with known camera compatibility; test before installation; keep a spare if the budget allows | Ansar Keles | Device does not receive the camera stream during setup |
-| R10 | Drivers do not use the app enough for usage metrics | Medium (2) | Medium (2) | 4 | Place QR codes at the site; recruit participants through the partner's tenant channels; report low usage as a finding | Both | Fewer than 10 app sessions in the first week of the pilot |
-| R11 | Operator does not use the panel for corrections | Low (1) | Medium (2) | 2 | Train the operator on site; keep the panel simple; record the effort in the operator log | Bigali Nugmash | No corrections logged in the first two weeks |
-| R12 | Progress is not reflected in Git and YouTrack, so it cannot be shown at defense | Medium (2) | Medium (2) | 4 | Weekly check of YouTrack and commits by both members; link every branch and pull request to its task | Both | Tasks in progress with no commits for more than one week |
+| R1 | Partner does not grant site access or camera mounting | Medium (2) | High (3) | 6 | Secure a signed agreement before M1; identify a second candidate site | Ansar Keles | No written agreement by mid-October |
+| R2 | Cost or mounting of 15–30 space cameras is not possible | Medium (2) | High (3) | 6 | Low-cost PoE cameras; start with the minimum of 15 spaces; agree mounting points on the first visit | Ansar Keles | No mounting plan after the first site visit |
+| R3 | Classification accuracy under snow or at night is below target | High (3) | High (3) | 9 | Collect snow and night data early; low confidence → Unknown; report honest results if targets are missed | Bigali Nugmash | Snow-day accuracy below 80% in validation |
+| R4 | Not enough snow or night days during the project | Medium (2) | Medium (2) | 4 | Start collection as soon as cameras are installed; state the gap instead of extrapolating | Bigali Nugmash | Fewer than 2 snow days by week 4 |
+| R5 | Labeling takes longer than planned | High (3) | Medium (2) | 6 | Labeling tool and protocol first; fixed daily batches; kappa check | Bigali Nugmash | Fewer than 1,000 labeled samples by week 3 |
+| R6 | Team member availability drops | Medium (2) | High (3) | 6 | Documentation and code in the repository; every task has an owner and acceptance criteria | Both | Two consecutive YouTrack deadlines missed |
+| R7 | Scope grows again (booking, plate recognition, barrier, several parkings) | Medium (2) | High (3) | 6 | Keep them on the out-of-scope list; new features need supervisor approval and a change entry in YouTrack | Both | New tasks outside the requirements list |
+| R8 | Personal data rules or hosting not confirmed in time | Medium (2) | High (3) | 6 | Store only phone numbers; no names, plates, history or images; consent at sign-up; hosting decision with the supervisor | Ansar Keles | Hosting decision not confirmed by M2 |
+| R9 | Edge device fails or cannot handle all camera streams | Low (1) | High (3) | 3 | Test with all streams before installation; read space cameras at 1 fps; spare device if budget allows | Ansar Keles | Device drops frames during setup |
+| R10 | Drivers do not use the app enough | Medium (2) | Medium (2) | 4 | QR codes at the site; recruit through the partner's tenant channels; report low usage as a finding | Both | Fewer than 10 sessions in the first pilot week |
+| R11 | Operator does not use the panel | Low (1) | Medium (2) | 2 | Train the operator on site; keep the panel simple | Bigali Nugmash | No closures or corrections logged in two weeks |
+| R12 | Progress not visible in Git and YouTrack | Medium (2) | Medium (2) | 4 | Weekly check; link every branch and pull request to its task | Both | Tasks in progress with no commits for a week |
+| R13 | Gate counting errors (night, snow, two cars close together) | High (3) | Medium (2) | 6 | Detector + tracker tuned on local video; reconciliation every 10 s; measure NFR-03 | Bigali Nugmash | Counting accuracy below 95% on validation video |
+| R14 | Guaranteed drivers do not find a space (guarantee violations) | Medium (2) | High (3) | 6 | Counter includes cars in transit; reconciliation; violation button and operator alert; review each violation | Both | More than 1% of guaranteed entries reported in the first pilot week |
+| R15 | Merchant agreement for real payments is delayed | Medium (2) | High (3) | 6 | Start the agreement with the partner early; develop on the sandbox; pilot payment starts when the agreement is signed | Ansar Keles | No signed agreement by M2 |
+| R16 | 2GIS API keys or terms block the map or route | Low (1) | Medium (2) | 2 | Request keys early; schematic and path inside the parking work without the map | Bigali Nugmash | No API key by week 3 |
+| R17 | Two drivers are suggested the same free space | Medium (2) | Low (1) | 2 | Re-routing on every change; the count guarantee still holds; measure re-routes per trip | Both | More than 1 re-route per trip on average |
 
-**Highest priority risks:** R3 (snow accuracy), R1 (access agreement), R2 (camera view). These are reviewed at each supervisor checkpoint.
+**Highest priority risks:** R3 (snow and night accuracy), R1 (access agreement), R2 (camera mounting), R14 (guarantee violations), R15 (merchant agreement). These are reviewed at each supervisor checkpoint.
 
 ## 9. Risk Review
 - Risks are reviewed every two weeks in the team meeting and recorded in YouTrack.

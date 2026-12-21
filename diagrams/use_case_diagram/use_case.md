@@ -1,6 +1,6 @@
 # Use Case Diagram
 
-UML use case diagram of the pilot: who uses the Smart Parking system and for what. Primary actors are on the left; the secondary actor (Partner camera) is on the right.
+UML use case diagram of the pilot: who uses the Smart Parking system and for what. Primary actors start a use case; secondary actors (2GIS, payment provider, cameras) support it.
 
 **Source:** `docs/06-architecture/architecture.md`, Section 4. Keep both in sync.
 
@@ -10,39 +10,49 @@ UML use case diagram of the pilot: who uses the Smart Parking system and for wha
 
 | Actor | Type | Description |
 |---|---|---|
-| Driver | Primary | Visitor or employee of the business center; uses the mobile app without an account |
+| Driver | Primary | Visitor or employee of the business center; browses without an account, signs in by phone and SMS code for a session and payment |
 | Parking operator | Primary | Representative of the partner business center; uses the web panel |
-| Administrator | Primary | Project team member who sets up layout, operators and devices |
-| Timer | Primary | Starts scheduled processing (detection and staleness check) |
-| Partner camera | Secondary | Supplies images for detection; frames are never stored |
+| Administrator | Primary | Project team member who sets up layout, cameras, tariff and operators |
+| Timer | Primary | Starts scheduled processing: detection, staleness check, reconciliation every 10 s |
+| Space camera | Secondary | Camera above each space; supplies images for occupancy detection; frames are never stored |
+| Gate camera | Secondary | Camera above the gate; supplies images for counting crossings with direction; no plates are read |
+| 2GIS | Secondary | Map and route to the parking entrance |
+| Payment provider | Secondary | Takes the real payment and reports the result by a signed webhook |
 
 ## Use cases
 
 | ID | Use case | Actor | Requirements |
 |---|---|---|---|
-| UC-01 | View parking map with space states | Driver | FR-01, FR-02, FR-03 |
-| UC-02 | Receive live updates | Driver | FR-06 |
-| UC-03 | See Unknown state and area warning | Driver | FR-04, FR-05, FR-08 |
-| UC-04 | See closure reason | Driver | FR-07 |
-| UC-05 | Log in / log out | Operator, Administrator | FR-09, NFR-09 |
-| UC-06 | Monitor live state and freshness | Operator | FR-14 |
-| UC-07 | Close space or area | Operator | FR-10 |
-| UC-08 | Remove closure | Operator | FR-11 |
-| UC-09 | Correct detected state | Operator | FR-12 |
-| UC-10 | View audit log | Operator | FR-13, NFR-04 |
-| UC-11 | View quality report | Operator | FR-15 |
-| UC-12 | View space history | Operator | FR-20 |
-| UC-13 | Manage operators and area assignment | Administrator | Supports FR-09 |
-| UC-14 | Configure layout and calibrate spaces | Administrator | Supports FR-01, FR-16 |
-| UC-15 | Register edge device | Administrator | Supports FR-16 |
-| UC-16 | Detect space states | Timer, Partner camera | FR-16 – FR-19, FR-21 |
-| UC-17 | Mark stale data as Unknown | Timer | FR-04, FR-05 |
-| UC-18 | Record audit entry | System (included) | FR-13 |
+| UC-01 | View map with parking summary | Driver | FR-01 – FR-03 |
+| UC-02 | View schematic | Driver | FR-04 – FR-06, FR-08, FR-09 |
+| UC-03 | See Unknown instead of stale data | Driver | FR-03, FR-07, FR-10 |
+| UC-04 | Get route to the nearest free space | Driver | FR-11 – FR-13, FR-15 |
+| UC-05 | Re-route when the target is taken | Driver | FR-14 |
+| UC-06 | Sign in | Driver | FR-16, NFR-06 |
+| UC-07 | Mark entry and see guarantee status | Driver | FR-20, FR-21 |
+| UC-08 | See parking time and amount | Driver | FR-22 |
+| UC-09 | Mark exit and pay | Driver, Payment provider | FR-23 – FR-25, FR-27 |
+| UC-10 | See payment failed | Driver | FR-26, FR-27 |
+| UC-11 | Report: no free space found | Driver | FR-28 |
+| UC-12 | Log in / log out | Operator, Administrator | FR-41, NFR-12 |
+| UC-13 | Monitor spaces, counter, reconciliation | Operator | FR-42 |
+| UC-14 | Close space with reason | Operator | FR-43 |
+| UC-15 | Reopen space | Operator | FR-44 |
+| UC-16 | Correct space state | Operator | FR-45 |
+| UC-17 | Correct counter | Operator | FR-46 |
+| UC-18 | View action log | Operator | FR-47, NFR-05 |
+| UC-19 | View data quality report | Operator | FR-48 |
+| UC-20 | Record log entry | System (included) | FR-47 |
+| UC-21 | Manage operators, layout, cameras, tariff | Administrator | FR-41, FR-49 |
+| UC-22 | Detect space states | Timer, Space camera | FR-34 – FR-38 |
+| UC-23 | Mark stale data Unknown | Timer | FR-07, FR-03 |
+| UC-24 | Count gate crossing | Gate camera | FR-29 – FR-31 |
+| UC-25 | Reconcile counter with cameras | Timer | FR-32, FR-33 |
 
 ## Relationships
 
-- **«include»:** UC-07, UC-08, UC-09, UC-13, UC-14 and UC-15 include UC-18, so every change of data writes an audit entry automatically.
-- **«extend»:** UC-04 extends UC-01 when the selected space is closed.
-- **Login** (UC-05) is a precondition for every other operator and administrator use case, not an included use case.
+- **«include»:** UC-14, UC-15, UC-16, UC-17, UC-21 and UC-25 include UC-20, so every operator change and every automatic counter adjustment writes a log entry.
+- **«extend»:** UC-03 extends UC-01 and UC-02 when there has been no update for 10 s; UC-05 extends UC-04 when the target space is no longer free; UC-10 extends UC-09 when payment is declined.
+- **Login** (UC-12) is a precondition for every operator and administrator use case. Driver sign-in (UC-06) is a precondition for UC-07 – UC-11 only; the map, schematic and route work without it.
 
 Main and alternative flows for each use case are described in `docs/06-architecture/architecture.md`, Section 4.3.
