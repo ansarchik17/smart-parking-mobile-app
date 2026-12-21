@@ -1,8 +1,8 @@
-# Smart Parking
+# Smart Parking (working name: Turaq)
 
-A service for booking parking spaces near business centers in Astana, with entry by license plate.
+Smart parking for **one pilot parking of a business center in Astana**. The app shows a map with the one connected parking. Inside it, a schematic of the spaces: a camera above each space detects whether it is occupied. The driver sees the free spaces and a route to the nearest one. On exit the driver pays for the stay in the app with a real payment through a payment provider.
 
-> Book parking near your destination and drive in by license plate, with the price and terms clear in advance.
+> "free 12, occupied 8, updated 3 s ago". Every space shows where its state comes from and when it was updated. If a camera is not sure or cannot see the space, the app says **"unknown"**, not "free".
 
 **Status:** preparing a pilot at one partner business center.
 
@@ -12,15 +12,17 @@ A service for booking parking spaces near business centers in Astana, with entry
 
 - [Problem](#problem)
 - [Who it's for](#who-its-for)
-- [Solution](#solution)
-- [MVP features](#mvp-features)
-- [How booked entry works](#how-booked-entry-works)
-- [Parking zone statuses](#parking-zone-statuses)
+- [App screens](#app-screens)
+- [What the system does](#what-the-system-does)
+- [Driver flow](#driver-flow)
+- [Operator flow](#operator-flow)
+- [Space states](#space-states)
+- [Counter, guarantee and reconciliation](#counter-guarantee-and-reconciliation)
 - [Architecture](#architecture)
-- [Business model](#business-model)
+- [Competitors](#competitors)
 - [Pilot metrics](#pilot-metrics)
 - [Risks and open questions](#risks-and-open-questions)
-- [Roadmap](#roadmap)
+- [Documents](#documents)
 - [Team](#team)
 - [Working with the repository](#working-with-the-repository)
 
@@ -28,181 +30,171 @@ A service for booking parking spaces near business centers in Astana, with entry
 
 ## Problem
 
-**Drivers** find it hard to know in advance whether there will be a space near the building they need. Availability data goes stale, and finding the entrance and the space itself takes time.
+**Drivers** cannot know before arriving whether there is a free space at the business center. Map apps show where parkings are, not whether a space is free now; where a number is shown, its age is unknown. In Astana snow, snow removal and short daylight change the number of usable spaces within hours. The result is useless trips and searching inside a full parking, and even after entering the driver is not sure a space is left.
 
-**Parking owners** need to balance bookings with regular drive-ins, control access, and handle temporary closures: snow removal, repairs, technical failures.
-
-**What people use today:** 2GIS and Yandex Maps, the city parking service, showing up and hoping for the best, calling security, monthly passes, on-site parking management systems.
+**Parking operators** close spaces for snow or repairs and fix camera errors, but cannot see how reliable the data shown to drivers is.
 
 ## Who it's for
 
 | Segment | Who | What they get |
 |---|---|---|
-| Drivers | Visitors and employees of business centers who need to park at a specific building by a specific time | A guaranteed space, the exact entrance, the final price before payment |
-| Partners | Business center owners and managers, parking operators | Revenue from unused quota, guest access management, booking control |
+| Drivers | Visitors and employees of the business center | Free spaces with source and time, route to the nearest free space, a guaranteed space after entry, payment on exit |
+| Partner | Business center owner or parking operator | Closures and corrections with reasons, action log, data quality report, payments to its merchant account |
 
-**Early adopters:** tenants, employees and visitors of one partner business center. During the pilot, a designated representative works on the parking side.
+## App screens
 
-## Solution
+1. **Map with one point:** the pilot parking.
+2. **Parking schematic** of 15–30 spaces. Each space is colored by state: free, occupied, temporarily unavailable, unknown. The source and time of the last update are shown.
+3. **Route** to the nearest free space on the schematic.
+4. **Entry and exit:** the driver marks entry in the app; on exit sees the amount and pays.
+5. **Account** with a phone number and an SMS code. **Name, car number and trip history are not stored.**
 
-- A parking map with time selection and the **full price** shown before payment.
-- Bookings come from a **quota allocated by the partner**, not from the whole lot.
-- Facility details: exact entrance, pedestrian exit, height limit, covered or heated parking.
-- **Entry by license plate:** a camera reads the plate, the system checks the booking and opens the barrier.
-- **Honest data:** every status shows its source and last update time. If occupancy is unknown, we say so.
-- **Operator dashboard:** quota, closures, bookings, manual corrections with a stated reason, entry and exit log.
+## What the system does
 
-## MVP features
+- **Space cameras.** A camera above each space detects occupancy about once per second. If the camera is not sure or cannot see the space, the state is "unknown".
+- **Counter of free and occupied spaces.** A camera above the gate counts a car only when it crosses the entry or exit line, taking the direction into account.
+- **Count guarantee.** A driver who entered while the counter was above zero is guaranteed a free space. The guarantee is about the **number** of spaces, not a specific space.
+- **Reconciliation every 10 seconds.** If the counter differs from the cameras by more than 2 spaces, it is set to the camera value and the discrepancy is written to the log.
+- **Payment.** Parking time runs from the entry mark to the exit mark, at the parking's tariff. Payment is made by an external provider; the system stores no cards or card data.
+- **Operator panel.** Closing spaces with a reason, corrections with a reason, action log, data quality report.
 
-### Driver
+**No booking.** No specific space is reserved; the only promise is the count guarantee.
 
-- [ ] Sign up and log in
-- [ ] Add a vehicle (license plate)
-- [ ] Map and list of parking lots with a facility card
-- [ ] Time slot selection, final price calculation
-- [ ] Booking and payment
-- [ ] Cancellation under the facility's rules, refunds
-- [ ] Notifications about bookings, changes and closures
-- [ ] Booking history
+## Driver flow
 
-### Parking operator
+1. Open the app → map with the parking and "free 12, occupied 8, updated 3 s ago" (or "unknown").
+2. Select the parking → schematic; tap a space to see its source and time.
+3. "Route to the nearest free space" → nearest Free space highlighted with the path from the entrance; none → "no free spaces".
+4. Enter and tap **"I have entered"** → "Space guaranteed" if the counter was above zero.
+5. Park; if the target was taken on the way, the app suggests the next free space.
+6. The app shows the time and the current amount.
+7. Tap **"I am leaving"** → "2 h 10 min, 1 000 ₸" → pay on the provider's page → "Paid" and a receipt.
+8. Payment failed → "payment failed, amount due"; try again; never charged twice.
+9. Guaranteed but found no space → **"I could not find a free space"**; the operator sees it immediately.
 
-- [ ] Manage the quota of bookable spaces
-- [ ] Temporary closures (full and partial) with a reason
-- [ ] List of bookings and their statuses
-- [ ] Manual entry confirmation when the camera or barrier fails
-- [ ] Manual zone status correction with a required reason
-- [ ] Entry and exit log
+## Operator flow
 
-### Platform
-
-- [ ] Integration with the partner's access system (camera / barrier)
-- [ ] Track confirmed future bookings separately from current occupancy
-- [ ] Store event history for auditing and metrics
-
-## How booked entry works
+1. See all spaces with state, source and time; the counter vs. the camera count; the last reconciliation.
+2. Close a space with a reason (snow, repair) and reopen it.
+3. Correct a wrong space state or the counter, with a reason.
+4. Read the action log and the quality report: share of "unknown", corrections, reconciliation discrepancies, guarantee violations, failed payments.
 
 ```
-Driver                  Platform                  Facility (camera + barrier)
-   |  booking + plate       |                                |
-   |----------------------->|                                |
-   |  confirmation, price   |                                |
-   |<-----------------------|                                |
-   |                        |      plate read at entrance    |
-   |                        |<-------------------------------|
-   |                        |  check: is there a valid       |
-   |                        |  booking for this plate/time?  |
-   |                        |------------------------------->|
-   |                        |   yes → open barrier           |
-   |                        |   no / failure → operator      |
+Driver app             Platform                          Site
+   |  map, schematic     |  space states (source, time)     |  camera above each space
+   |<--------------------|<---------------------------------|  (edge device, CNN, ~1/s)
+   |                     |  gate crossings in / out         |  gate camera
+   |  "I have entered"   |<---------------------------------|  (counts, no plates)
+   |-------------------->|  counter, guarantee,             |
+   |  "Space guaranteed" |  reconciliation every 10 s       |
+   |<--------------------|                                  |
+   |  "I am leaving"     |                                  |
+   |-------------------->|---- payment provider ------>     |
+   |  "Paid" + receipt   |<--- signed webhook: paid --      |
+   |<--------------------|                                  |
 ```
 
-**Fallback:** if the plate isn't recognized or the integration is down, the operator looks up the booking and confirms entry manually. The event is logged as a "manual entry".
+## Space states
 
-## Parking zone statuses
-
-| Status | Meaning |
+| State | Meaning |
 |---|---|
-| Spaces available | Current data shows free spaces |
-| Full | Current data shows no free spaces |
-| Closed | The operator closed the zone (snow, repairs, failure) |
-| Unknown | No data, or the data is stale |
+| Free | The latest valid reading of the space camera shows the space empty |
+| Occupied | The latest valid reading shows a vehicle |
+| Temporarily unavailable | Closed by the operator (snow, repair), with a reason |
+| Unknown | The camera is not sure, cannot see the space, or sent nothing for more than 10 s |
 
-Each status always shows its **source** (sensor / camera / operator) and **last update time**. If the data is older than the allowed threshold, the status automatically switches to "Unknown".
+Every state shows its **source** (camera, operator, system) and **time**. The last known value is never shown as current.
+
+## Counter, guarantee and reconciliation
+
+| Event | Counter |
+|---|---|
+| Start | = number of Free spaces from the cameras |
+| Car crosses the entry line (direction in) | − 1, never below 0; the entry is **guaranteed** if the counter was above 0 |
+| Car crosses the exit line (direction out) | + 1, never above the number of open spaces |
+| Every 10 s, counter and cameras differ by more than 2 | Counter := camera value; discrepancy logged |
+
+The counter, unlike the cameras, already includes cars that have entered but are still driving to a space; the cameras stop the counter from drifting.
 
 ## Architecture
 
-> Draft, to be refined during development. The tech stack is not decided yet.
-
 ```
 ┌──────────────────┐   ┌──────────────────┐
-│ Mobile           │   │ Operator         │
-│ app              │   │ dashboard (web)  │
+│ Driver app       │   │ Operator panel   │
+│ (2GIS map)       │   │ (web)            │
 └────────┬─────────┘   └────────┬─────────┘
-         │        HTTPS / API   │
+         │   HTTPS REST + WSS   │
          └──────────┬───────────┘
             ┌───────▼────────┐
-            │  Backend API   │── payment provider
-            │                │── notifications (push / SMS)
-            │                │── maps
+            │  Backend       │── payment provider (real payments)
+            │  (Kazakhstan)  │── SMS gateway
             └───┬────────┬───┘
                 │        │
-        ┌───────▼──┐  ┌──▼─────────────────┐
-        │ Database │  │ Access system      │
-        │(bookings,│  │ integration gateway│
-        │  log)    │  │ (camera, barrier)  │
-        └──────────┘  └────────────────────┘
-                │
-        ┌───────▼──────────────┐
-        │ ML modules           │
-        │ (plate recognition,  │
-        │  occupancy forecast, │
-        │  data quality)       │
-        └──────────────────────┘
+        ┌───────▼──┐  ┌──▼───────────────────────────┐
+        │PostgreSQL│  │ Edge device at the parking   │
+        │          │  │ CNN per space, gate counter, │
+        └──────────┘  │ offline outbox               │
+                      └──────────────────────────────┘
 ```
 
-**Core backend modules:**
+**Backend modules:** ingest, status engine (freshness), counter and reconciler, realtime hub, auth (operators; drivers by phone + SMS), closures, corrections, sessions, tariffs, payments, action log, reports, layout and devices.
 
-- **Users and vehicles:** accounts, license plates.
-- **Facilities:** parking lots, zones, entrances, features, rates.
-- **Quotas and availability:** spaces allocated for booking, closures, overlap checks.
-- **Bookings:** booking lifecycle (created → paid → fulfilled / cancelled / no-show).
-- **Payments:** payment, refunds, compensation.
-- **Access:** receiving camera events, checking bookings, sending the open command, manual confirmation.
-- **Statuses and data:** current zone state, source, last update time, staleness rule.
-- **Audit:** entry and exit log, operator manual actions with reasons.
+Details: [`docs/06-architecture/architecture.md`](docs/06-architecture/architecture.md).
 
-**ML directions:**
+## Competitors
 
-- License plate recognition, if the facility has no ready-made solution or its quality isn't good enough.
-- Forecasting occupancy and the likelihood of free spaces by time.
-- Detecting stale and incorrect statuses.
+| | Free spaces | Per space, source and time, "unknown" | Route to a space | Guarantee after entry | Payment | Driver data |
+|---|---|---|---|---|---|---|
+| 2GIS / Yandex Maps | Locations only | No | To the parking | No | No | — |
+| UIMS Parking | Count | Not stated | No | No | Yes | To be checked |
+| Parqour | No | — | No | No | Yes | Plate |
+| **Turaq (this project)** | Yes | **Yes** | **Yes, with re-routing** | **Yes, count guarantee** | Yes, real | **Phone only** |
 
-## Business model
-
-- **Main revenue:** a commission on every fulfilled paid booking, under a contract with the parking operator.
-- **Additional:** a one-time facility onboarding fee.
-- **Later:** a subscription for organizations to a parking management and data quality module.
-
-The commission and rates will be set based on pilot results. Total parking payments are not the platform's revenue.
-
-**Main costs:** facility survey, development, access system integration, servers, maps, connectivity, support, on-site visits, payment processing, refunds and compensation.
+Details: [`docs/03-systems_comparison/systems_comparison.md`](docs/03-systems_comparison/systems_comparison.md).
 
 ## Pilot metrics
 
 | Group | Metric |
 |---|---|
-| Booking reliability | Share of fulfilled bookings among drivers who arrived within the booking terms |
-| Failures | "No space" cases, denied entries, requests for manual help |
-| Convenience | Time from arriving at the facility to parking |
-| Retention | Repeat paid bookings, cancellations, no-shows |
-| Data quality | Share of stale and incorrect statuses in spot checks, how fast the operator fixes them |
-| Unit economics | Revenue per booking after variable costs, facility servicing cost, partner's willingness to continue |
+| Main (thesis) | Useless trips compared with a baseline period without the app |
+| Convenience | Time from arrival to parking; re-routes per trip; time to pay |
+| Detection | Accuracy day / night / snow, false-free rate, CNN vs. SVM |
+| Counter | Gate counting accuracy; counter error with and without reconciliation; adjustments per day |
+| Guarantee | Guarantee violations (target 0) |
+| Payments | Failed payments; double charges (must be 0) |
+| Data quality | Share of "unknown", corrections |
+
+Details: [`docs/08-verification_plan/vreification_plan.md`](docs/08-verification_plan/vreification_plan.md).
 
 ## Risks and open questions
 
-- **Integration dependency.** Without access to the partner's cameras and barrier, entry by license plate doesn't work. Equipment compatibility must be checked in advance.
-- **Quota vs. regular drive-ins.** We need a mechanism that guarantees a free space for each booking, otherwise the core promise of the service breaks.
-- **Personal data.** License plates and trip history are personal data. We need user consent and rules for storage and deletion.
-- **Cancellation and no-show rules.** We need to define how long a booking is held, what happens when a driver is late, and who pays compensation if there's no space.
-- **Payments.** Choosing a payment provider that works well for users in Kazakhstan.
-- **Winter.** Snow removal and reduced capacity must be reflected in quotas and statuses quickly.
-- **Defensible advantage.** There isn't one yet. It will be built through quota agreements, proven integrations and a track record of fulfilled bookings.
+- **Cameras.** 15–30 space cameras and a gate camera must be mounted with the partner's permission, power and network.
+- **Snow and night.** Accuracy may drop; the system shows "unknown" instead of guessing.
+- **Gate counting** can miss or double count cars; reconciliation every 10 s corrects the counter and logs it.
+- **Guarantee.** A wrong counter can break the guarantee; violations are reported by drivers and measured.
+- **Real payments** need the partner's merchant agreement with the provider.
+- **Personal data.** Only phone numbers, with consent, hosted in Kazakhstan.
 
-## Roadmap
+## Documents
 
-1. **Pilot preparation:** choose the facility, survey it, agree on the quota and access to the entry system.
-2. **MVP:** booking, payment, operator dashboard, manual entry confirmation.
-3. **Integration:** automatic entry by license plate.
-4. **Pilot:** launch at one business center, collect metrics.
-5. **After the pilot:** set rates and commission, onboard more facilities, develop the ML modules.
+| # | Document |
+|---|---|
+| 01 | [Proposal](docs/01-proposal/proposal.md) |
+| 02 | [Literature review](docs/02-literature_review/literature_review.md) |
+| 03 | [Systems comparison](docs/03-systems_comparison/systems_comparison.md) |
+| 04 | [Technology comparison](docs/04-technology_comparison/technology_comparison.md) |
+| 05 | [Requirements](docs/05-requirements/requirements.md) |
+| 06 | [Architecture](docs/06-architecture/architecture.md) |
+| 07 | [Project management and risks](docs/07-project_management_and_risks/project_management_and_risks.md) |
+| 08 | [Verification plan](docs/08-verification_plan/vreification_plan.md) |
+| — | [UX prototype](docs/ux-prototype/prototype.md), [diagrams](diagrams/) |
 
 ## Team
 
 | Member | Responsibilities |
 |---|---|
-| **Ansar** | Backend, system architecture |
-| **Bigali** | Frontend, machine learning |
+| **Ansar** | Backend, system architecture, counter and reconciliation, sessions and payments |
+| **Bigali** | Frontend, machine learning (space classifier, gate counter) |
 
 ## Working with the repository
 

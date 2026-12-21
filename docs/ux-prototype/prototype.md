@@ -1,192 +1,136 @@
 # Smart Parking System — Prototype Screens
 
-## Screen 1. Parking map
+> The screens follow the pilot concept: one connected parking; a camera above each space; a gate camera that counts cars; a count guarantee instead of booking; entry and exit marked in the app; real payment through a provider. Map tiles in the mockups are schematic; the real app uses the 2GIS map.
 
-<img src="screens/01-parking-map.png" alt="Parking map" width="300">
-
-This is the first screen the driver sees. It shows parkings near the place they are going to.
-
-At the top is the search bar with the destination: **Orken Tower BC, Mangilik El Ave**. The destination is marked on the map with a star.
-
-Under the search bar are filters:
-- **Today 2:00 PM**: the time the driver plans to arrive. Availability is shown for this time, not only for "now".
-- **Covered** and **Heated**: important in winter.
-- **Height 2 m+**: for tall cars and vans.
-
-The map shows a pin for each parking with its status:
-- **8 to book** (green): 8 spots are still available for booking.
-- **Full** (red): no free spots.
-- **Closed** (dark gray): the operator has temporarily closed the parking.
-- **Unknown** (orange, dashed outline, "?"): there is no fresh data, so the app does not guess.
-
-At the bottom is the **"Near your destination"** panel with 3 parkings. Each card shows:
-- the name and the price per hour;
-- the type of parking and the walking distance to the entrance;
-- the status and where the data came from, with its age.
-
-| Parking | Price | Details | Status |
-|---|---|---|---|
-| Orken Tower BC Parking | 400 ₸/h | Underground · heated · 90 m to entrance | Spots available · camera · 2 min ago |
-| Open lot, Syganak St | 300 ₸/h | Outdoor · 240 m to entrance | Full · sensors · 5 min ago |
-| Mall parking, Turan Ave | 500 ₸/h | Covered · 420 m to entrance | Occupancy unknown · no data for 1 h |
-
-At the very bottom is the navigation bar: **Map**, **My bookings**, **Profile**.
-
-**Why it is designed this way:** the driver always sees not only the status but also its source and age. If the data is old, the app says **"unknown"** instead of showing an old value as current.
+## Driver flow at a glance
+1. Open the app → map with one point, the pilot parking: "free 12, occupied 8, updated 3 s ago".
+2. Select the parking → schematic of 15–30 spaces colored by state, with source and time.
+3. "Route to the nearest free space" → path to the nearest Free space; or "no free spaces".
+4. "I have entered" → "Space guaranteed" if the counter was above zero.
+5. Parking → timer and current amount.
+6. "I am leaving" → "2 h 10 min, 1 000 ₸" → pay through the provider → "Paid" and a receipt.
+7. Payment failed → "payment failed, amount due"; try again; never charged twice.
 
 ---
 
-## Screen 2. Parking details
+## Screen 1. Map
 
-<img src="screens/02-parking-details.png" alt="Parking details" width="300">
+<img src="screens/01-city-map.png" alt="Map" width="300">
 
-The driver taps a parking on the map and opens this screen. It answers every question the driver may have **before** driving there.
+A 2GIS map of Astana with **one point**: the pilot parking at the partner business center. Under it is the summary from the free-space counter:
+- **free 12 · occupied 8 · updated 3 s ago**;
+- **unknown** (gray, dashed outline, "?") when the parking has sent nothing for more than 10 seconds. No numbers are shown then.
 
-At the top is a schematic image of the parking level with the **Partner parking** label and the spot marker **B-14**.
+No sign-in is needed.
 
-Below is the name and location: **Orken Tower BC Parking**, Mangilik El Ave, underground, level −1.
+<img src="screens/01b-city-map-unknown.png" alt="Map, data unknown" width="300">
 
-The green block shows availability:
-- **Spots available · 8 of 20 for booking**, with a progress bar.
-- **Source: entry camera · updated 2 min ago**.
-- **5 bookings already confirmed for 2:00 PM**. Future bookings are shown separately from current occupancy.
+**Why:** the driver decides whether to go before leaving and always sees how fresh the numbers are.
 
-Four cards describe the parking:
-- **Height 2.1 m**: the entry limit, so the driver knows if the car will fit.
-- **Covered, warm**: heated in winter.
-- **Entry from Syganak St**: the exact entrance, a barrier with a camera.
-- **Lift to lobby**: 90 m to the business center entrance.
+---
 
-The **Rates** section:
+## Screen 2. Parking schematic
 
-| | |
+<img src="screens/02-parking-schematic.png" alt="Parking schematic" width="300">
+
+Every space (15–30) with its number and color:
+
+| Color | State |
 |---|---|
-| Weekdays 8 AM–8 PM | 400 ₸ / hour |
-| Evenings and weekends | 250 ₸ / hour |
-| Cancellation | free up to 30 min before |
+| Green | Free |
+| Red with a car | Occupied |
+| Gray with a lock | Temporarily unavailable (the reason is shown, for example "snow removal until 16:00") |
+| White, dashed, "?" | Unknown: the camera is not sure, cannot see the space, or has sent nothing for 10 s |
 
-At the bottom are the starting price **from 400 ₸/h** and the main button **Book a spot**.
+Tapping a space shows its **source** (camera C-15, operator, system), the reason for Unknown, and the **time of the last update**. The main button is **Route to the nearest free space**.
 
-**Why it is designed this way:** the driver learns in advance whether the car fits, which entrance to use, how far the lobby is, how much it costs and how to cancel. There are no surprises on arrival.
+<img src="screens/02b-no-free-spaces.png" alt="No free spaces" width="300">
 
----
+With no Free space, there is no route, and the app warns that an entry now is **not guaranteed**. Unknown spaces are never counted as free.
 
-## Screen 3. Booking
-
-<img src="screens/03-booking.png" alt="Booking" width="300">
-
-After **Book a spot**, the driver chooses the time and the car.
-
-**Arrival time · today:** four quick slots: **1:30**, **2:00** (selected), **2:30**, **3:00**.
-
-**Duration:** a counter with **−** and **+** buttons. **2 h** is selected now, and the end time is shown: **until 4:00 PM**.
-
-**Vehicle:** a card with the Kazakhstani license plate **777 ABA 01** and the car **Toyota Camry, height 1.45 m · fits**. The app checks the car's height against the parking's height limit.
-
-**Price breakdown:**
-
-| | |
-|---|---|
-| Parking 2 h × 400 ₸ | 800 ₸ |
-| Service fee | 100 ₸ |
-| **Total** | **900 ₸** |
-
-Under the price is a guarantee with a green shield icon: *the spot is guaranteed from the partner's quota; if no spot is available, the driver gets a full refund plus compensation; free cancellation until 1:30 PM.*
-
-At the bottom is the button **Continue to payment · 900 ₸**.
-
-**Why it is designed this way:** the price changes instantly when the time or duration changes, and the service fee is shown as a separate line. The driver sees the final amount before paying, with no hidden costs.
+**Why:** the four states differ in color and shape, so they are readable in bright snow light and by color-blind drivers.
 
 ---
 
-## Screen 4. Payment
+## Screen 3. Route
 
-<img src="screens/04-payment.png" alt="Payment" width="300">
+<img src="screens/03-route.png" alt="Route" width="300">
 
-The driver chooses how to pay.
+A 2GIS route to the parking entrance and, inside the parking, the path from the entrance to the target on the schematic: **Space 5 · 15 m from the entrance**, with its source and time.
 
-At the top is a dark booking summary card: **Orken Tower BC Parking**, the **Booking** badge, **Today, 2:00–4:00 PM**, plate **777 ABA 01 · 2 h**, total **900 ₸**.
-
-**Payment method**, three options:
-- **Kaspi**: pay in the Kaspi.kz app. It is selected by default as the most popular payment method in Kazakhstan.
-- **Card •• 4821**: a saved bank card.
-- **Employer account**: corporate payment with a limit of **15 000 ₸**. This is for business center employees whose company pays for their parking.
-
-Below is a note: *the total will not change after payment; the receipt goes to email and to "My bookings".*
-
-At the bottom is the button **Pay 900 ₸**.
-
-**Why it is designed this way:** local payment methods are used, and the corporate account is aimed at the main users of the pilot, employees of companies in the business center.
+If the target is taken on the way, a banner says **Space 3 was taken. New space: 5.** The target is a suggestion, not a booking.
 
 ---
 
-## Screen 5. My booking
+## Screen 4. Sign in
 
-<img src="screens/05-active-booking.png" alt="My booking" width="300">
+<img src="screens/04-sign-in.png" alt="Sign in" width="300">
 
-After payment, the driver sees the active booking. This screen takes them from the street to the parking spot.
-
-At the top is the green **Booking confirmed** badge.
-
-In the center is a large license plate, **777 ABA 01**. This is the plate the camera at the barrier will look for. Under it is the instruction: *drive up to the barrier, the camera will recognize your plate and open the gate automatically.*
-
-Three tiles show the key details:
-- **Entry from 1:45 PM**: the driver can enter 15 minutes before the booking starts.
-- **Booking 2:00–4:00**.
-- **Zone B · −1**.
-
-The **How to get to your spot** section gives step-by-step directions:
-1. Enter from Syganak St, right lane. Height limit 2.1 m.
-2. Level −1, zone B: spots marked "Reserved".
-3. Lift B goes straight to the business center lobby.
-
-At the bottom are two buttons:
-- **Barrier didn't open?**: a backup entry. It shows a booking code and a button to call the operator. The operator confirms entry manually, and this is saved as a "manual entry".
-- **Cancel booking**: cancels the booking under the parking's cancellation rules.
-
-**Why it is designed this way:** the main way in is automatic, by license plate. If the camera fails, the driver still has a way in through the operator and does not get stuck at the barrier.
+Shown only when the driver wants to mark entry. Phone number → SMS code → consent. A card lists what is stored: **phone number only**; no name, no car number, no trip history; card data stays with the payment provider.
 
 ---
 
-## Screen 6. Operator dashboard
+## Screen 5. Parking session
 
-<img src="screens/06-operator-dashboard.png" alt="Operator dashboard" width="800">
+<img src="screens/05-session.png" alt="Parking session" width="300">
 
-This is the web dashboard for the parking operator of the partner business center. On one screen the operator sees the quota, the zones, the bookings and the entry problems.
+After **I have entered**: the guarantee status. Green **Space guaranteed** when the counter was above zero at entry ("you entered at 10:05 when 6 spaces were free"); otherwise "No free spaces at entry, no guarantee". The guarantee is for *a* free space, not a specific one.
 
-**Left menu:** Overview, Bookings, Quota and rates, Zone closures, Entry log, Reports.
+A large timer (**2 h 10 min**), the tariff (**500 ₸ / hour**, first 15 min free) and the current amount. Main button: **I am leaving**. A link **Could not find a free space?** reports a guarantee violation to the operator.
 
-**Header:** **Orken Tower BC Parking**, *Today, October 24 · camera data updated 1 min ago*. On the right is the main button **+ Temporary closure** for closing a zone because of snow, repairs or a failure.
+---
 
-**Four cards with key numbers:**
+## Screen 6. Exit and payment
 
-| Card | Value | What it means |
-|---|---|---|
-| Booking quota | 20 spots, free now: 8 | How many spots the partner gave for booking, and how many are free now |
-| Bookings today | 34: fulfilled 21, cancelled 3 | How many bookings there were today and how they ended |
-| Plate-based entry | 20 of 21, automatic | How many cars entered through the camera without help |
-| Manual help | 1, plate not recognized | Highlighted in yellow: a case that needs the operator |
+<img src="screens/06-payment.png" alt="Payment" width="300"> <img src="screens/06b-payment-success.png" alt="Paid" width="300"> <img src="screens/06c-payment-failed.png" alt="Payment failed" width="300">
 
-**Parking zones** block:
+After **I am leaving**: **2 h 10 min · 1 000 ₸** and **Pay 1 000 ₸**. The button opens the provider's payment page; the card is entered there and not stored by the system. This is a real payment to the partner's merchant account.
 
-| Zone | Details | Status |
-|---|---|---|
-| Zone A · −1 | tenants · 60 spots | Available |
-| Zone B · −1 (booking) | booking quota · 20 spots | Available |
-| Ground level, yard | snow removal until 12:00 PM · Aigerim S. | Closed |
-| Zone C · −2 | camera offline for 40 min | Unknown |
+Results:
+- **Paid** (green): the provider's receipt; the session is closed and unlinked from the account, so no trip history is kept.
+- **Payment failed · amount due 1 000 ₸** (red): nothing charged; try again; the same session is never charged twice.
 
-A closed zone always shows the reason and the responsible person. A zone without camera data is shown as **Unknown**, not as free.
+---
 
-**Upcoming bookings** block:
+## Screen 7. Operator panel: overview
 
-| Plate | Time | Guest | Status |
-|---|---|---|---|
-| 777 ABA 01 | 2:00–4:00 PM | Meeting, 12th floor | Expected |
-| 125 KTA 01 | 1:30–3:30 PM | Employee | Parked |
-| 482 BCD 02 | 1:00–2:00 PM | Courier | Manual entry |
-| 309 MNA 01 | 12:00–1:00 PM | Visitor | No-show |
+<img src="screens/07-operator-overview.png" alt="Operator overview" width="800">
 
-**Manual correction** block at the bottom: the operator enters a **license plate** (482 BCD 02), chooses an **action** (Open barrier) and writes a **reason** (Dirty plate, camera could not read it). The reason is required. The **Apply and log** button performs the action and saves it to the entry log.
+**Menu:** Overview, Closures, Corrections, Action log, Quality report.
 
-**Why it is designed this way:** the operator steps in only when automation fails, and every manual action is saved with its reason. This makes the operator's work traceable and gives data for the pilot: how often the camera fails and how many entries needed help.
+**Counters:** counter (free), cameras (free), occupied, unavailable / unknown, and the **last reconciliation** (time, difference, kept/adjusted/skipped).
+
+**Spaces** with the same colors as the driver app; a click shows state, source, time and the actions *Close with reason* and *Correct with reason*.
+
+**Needs attention:** guarantee violations, counter adjustments, cameras with long Unknown periods.
+
+---
+
+## Screen 8. Closures and corrections
+
+<img src="screens/08-operator-corrections.png" alt="Closures and corrections" width="800">
+
+Close spaces with a **required reason** and an optional end time. Correct a space state (the detected value is kept, the correction expires after 15 minutes) or the **counter**, always with a reason. Active closures can be reopened.
+
+---
+
+## Screen 9. Action log
+
+<img src="screens/09-operator-log.png" alt="Action log" width="800">
+
+Who (operator, `system`, driver report), when, what, before → after, reason. Automatic reconciliation results and counter adjustments appear next to operator actions. Entries cannot be edited or deleted.
+
+---
+
+## Screen 10. Data quality report
+
+<img src="screens/10-operator-report.png" alt="Quality report" width="800">
+
+For a chosen period:
+- share of time with Unknown state, per space and camera, with the main reason;
+- number of corrections (space and counter);
+- reconciliation runs, adjustments, skips and the largest difference;
+- guarantee violations out of guaranteed entries;
+- failed payments.
+
+**Why:** the operator steps in only when automation fails, every manual action has a reason, and the pilot gets data on how reliable the system really is.
