@@ -1,0 +1,86 @@
+import '../models.dart';
+
+/// A failure whose [message] can be shown to the driver.
+class ApiException implements Exception {
+  const ApiException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// The driver part of the backend API. Paths refer to section 13.2 of
+/// docs/06-architecture/architecture.md. Replace [MockParkitApi] with an HTTP
+/// and WebSocket implementation of this class when the backend exists.
+abstract class ParkitApi {
+  /// Current backend time. Ages and the parking timer use it, so a wrong clock
+  /// on the phone does not distort them.
+  DateTime now();
+
+  /// `GET /parkings`
+  Future<List<Parking>> getParkings();
+
+  /// `GET /parkings/{id}/layout`
+  Future<List<Space>> getLayout(int parkingId);
+
+  /// `GET /parkings/{id}/states`, then WebSocket `summary` and `space_state`.
+  Stream<StatesUpdate> watchStates(int parkingId);
+
+  /// `POST /auth/sms`
+  Future<void> requestSmsCode(String phone);
+
+  /// `POST /auth/sms/verify`
+  Future<Driver> verifySmsCode(String phone, String code);
+
+  /// `POST /me/vehicles`
+  Future<Driver> addVehicle(String plate);
+
+  Future<void> signOut();
+
+  /// `GET /me/sessions/current`, then WebSocket `session`.
+  Stream<ParkingSession?> watchSession();
+
+  /// `POST /sessions/check-in`, mode B only.
+  Future<void> checkIn(int parkingId);
+
+  /// `POST /sessions/{id}/check-out`, mode B only.
+  Future<void> checkOut(int sessionId);
+
+  /// `POST /sessions/{id}/payments`. Returns the unfinished attempt if there is
+  /// one, so repeated taps do not create a second payment (FR-25). The result
+  /// arrives through [watchSession], after the provider's webhook.
+  Future<PaymentAttempt> startPayment(int sessionId);
+
+  /// Past sessions (FR-26). The architecture has no endpoint for this yet.
+  Future<List<ParkingSession>> getHistory();
+
+  void dispose();
+}
+
+/// Events that cameras, the operator and the payment provider cause in real
+/// life. Only the mock implements it; with a real backend the demo buttons are
+/// not shown.
+abstract class DemoControls {
+  bool get cameraOffline;
+  set cameraOffline(bool value);
+
+  bool get noFreeSpaces;
+  set noFreeSpaces(bool value);
+
+  EntryMode get entryMode;
+  set entryMode(EntryMode value);
+
+  /// Code that the mock SMS gateway "sends".
+  String get smsCode;
+
+  void occupySpace(int spaceId);
+  void entryCameraReadsPlate();
+  void exitCameraReadsPlate();
+
+  /// Moves the clock so that the open session has lasted [duration].
+  void setParkedDuration(Duration duration);
+
+  /// The provider's webhook.
+  void finishPayment(int attemptId, {required bool success});
+}
