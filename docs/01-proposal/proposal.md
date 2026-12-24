@@ -1,7 +1,7 @@
 # Project Proposal: Honest Parking Availability, Routing and Payment for a Business Center in Astana
 
 ## 1. Project Information
-- **Project title:** Smart Parking Mobile App (working name: Turaq or Turaque)
+- **Project title:** Smart Parking Mobile App (product name: Parkit)
 - **Team members:** Ansar Keles - backend and architecture, Bigali Nugmash - frontend and machine learning
 - **Supervisor:** Askar Khaimuldin
 - **Repository:** https://github.com/ansarchik17/smart-parking-mobile-app
@@ -71,7 +71,7 @@ To develop a mobile system that shows parking availability together with how fre
 ## 8. Project Scope
 
 ### In scope
-- Mobile application for drivers (Android and iOS, cross-platform).
+- Mobile application for drivers, built with Flutter: one codebase for Android and iOS.
 - City map (2GIS) with the parking point, gas stations and EV chargers, and routing.
 - Space schematic with four states and the 30-second freshness rule; route to the nearest free space with re-routing.
 - Entry and exit by license plate recognition **or** by in-app check-in, depending on what the partner allows.

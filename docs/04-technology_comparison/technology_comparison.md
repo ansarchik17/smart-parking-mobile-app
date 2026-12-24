@@ -65,7 +65,16 @@ This document compares the alternatives for the key technical decisions of the p
 | B. Native iOS (Swift) | iOS-only app | Full platform access | Excludes Android users | Only if the pilot site confirms iOS-only users |
 | C. Cross-platform (React Native or Flutter) | One codebase for both platforms | Covers both platforms with one team of two | Some platform features need extra work; learning curve | **Chosen**, to reach both platforms with limited time |
 
-**Decision:** cross-platform (React Native or Flutter). The final choice between the two is made by the team based on the framework each member already knows. Record the choice and reason in this document before development starts.
+**Decision:** cross-platform, with **Flutter**. Chosen by the team and agreed with the supervisor in December 2026.
+
+| | Flutter | React Native |
+|---|---|---|
+| One codebase for Android and iOS | Yes | Yes |
+| Rendering | Own engine; the same look on both platforms | Native components; small differences between platforms |
+| Language | Dart | JavaScript / TypeScript |
+| What the pilot needs | WebSocket, maps, in-app browser for payment, localization (kk, ru) are covered by maintained packages | Same |
+
+**Why Flutter:** the supervisor recommended it; one Dart codebase builds both the Android and the iOS app, which a team of two needs (NFR-08); the custom space schematic is drawn the same on both platforms; 2GIS publishes an official Flutter Mobile SDK ([docs](https://docs.2gis.com/en/flutter/sdk/overview), package `dgis_mobile_sdk_map` on pub.dev); it needs a 2GIS API key. The app lives in `mobile/` (architecture, Section 15).
 
 ## 8. Decision 7: Operator interface
 
@@ -123,7 +132,7 @@ This document compares the alternatives for the key technical decisions of the p
 | Processing location | Local device at the site | Limited personal data; works with weak internet |
 | Database | PostgreSQL | Audit log and operator corrections |
 | Live updates | WebSocket + REST | Freshness indicator |
-| Mobile | Cross-platform | Both platforms with a two-person team |
+| Mobile | Flutter (cross-platform) | Both platforms with a two-person team |
 | Operator panel | Web app | Corrections, closures, sessions, reports |
 | Entry and exit | Plate recognition, or in-app check-in as fallback | Sessions without depending on gate cameras |
 | Payment | Local gateway in test mode, idempotent, webhook-confirmed | Payment without real money and without double charge |

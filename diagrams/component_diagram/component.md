@@ -42,7 +42,7 @@ Modules talk to each other only through their public functions, never through ea
 
 | Element | Description |
 |---|---|
-| Driver mobile app | React Native or Flutter; 2GIS map and route; schematic; route target choice; session and payment screens; applies the 30-second freshness rule itself (FR-11) |
+| Driver mobile app | Flutter (one codebase for Android and iOS); 2GIS map and route; schematic; route target choice; session and payment screens; applies the 30-second freshness rule itself (FR-11) |
 | Operator web panel | React + TypeScript (proposed); overview, closures, corrections, problem sessions, barrier screen, log, report; admin screens |
 | PostgreSQL | One database for all modules; `audit_log` is append-only |
 | 2GIS | Map, routing, gas stations and EV chargers (called from the app) |
