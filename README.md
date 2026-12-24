@@ -1,4 +1,4 @@
-# Smart Parking (working name: Turaq)
+# Parkit: smart parking
 
 A smart parking pilot for one business center in Astana: the driver sees how many spaces are free **and how fresh that data is**, drives to the nearest free space, and pays on exit.
 
@@ -132,7 +132,7 @@ Details: [`docs/06-architecture/architecture.md`](docs/06-architecture/architect
 | 2GIS / Yandex Maps | Parking locations | No | To the parking | No |
 | UIMS Parking | Free-space count | Not stated | No | Payment |
 | Parqour | No | — | No | Yes; ratings 2.2 Google Play, 3.7 App Store |
-| **Turaq (this project)** | Yes | **Yes** | **Yes, with re-routing** | Yes (test mode, simulated barrier) |
+| **Parkit (this project)** | Yes | **Yes** | **Yes, with re-routing** | Yes (test mode, simulated barrier) |
 
 Details: [`docs/03-systems_comparison/systems_comparison.md`](docs/03-systems_comparison/systems_comparison.md).
 

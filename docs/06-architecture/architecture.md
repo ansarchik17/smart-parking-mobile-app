@@ -1,6 +1,6 @@
 # System Architecture
 
-**Project:** Smart Parking Mobile App (working name Turaq): a pilot smart parking service for one parking area (15–30 spaces) of a business center in Astana.
+**Project:** Smart Parking Mobile App (product name Parkit): a pilot smart parking service for one parking area (15–30 spaces) of a business center in Astana.
 **Author:** Ansar Keles (backend and architecture).
 **Status:** draft for review. Items marked **(proposed)** are not decided yet and must be confirmed by the team before development starts.
 
@@ -339,7 +339,7 @@ Modules talk to each other only through their public functions, never through ea
 
 ### 5.3 Clients
 
-**Driver mobile app** (React Native or Flutter, decided by the team)
+**Driver mobile app** (Flutter, see AD-13)
 - City map: 2GIS mobile SDK with the parking point and its summary; gas stations and EV chargers from the 2GIS places search, each with its own icon.
 - Schematic: layout from the backend; states over WebSocket; applies the 30-second freshness rule itself, so it shows `unknown` even without a network (FR-11).
 - Route: picks the nearest fresh Free space (Section 6.5), builds a 2GIS route to the parking entrance, and re-evaluates the target on every update.
@@ -664,6 +664,7 @@ sequenceDiagram
 | AD-10 | Simulated barrier adapter | Real barrier integration | No access to the partner's barrier in the pilot | A real controller can replace the adapter without changing Sessions |
 | AD-11 | 2GIS on the client for map, routing, places | Yandex Maps; own map | Best local coverage of Astana, including gas stations and EV chargers | Depends on 2GIS API keys and terms |
 | AD-12 | FastAPI (proposed) | NestJS | Same language as edge and ML | To be recorded in the technology comparison |
+| AD-13 | Flutter for the driver app | React Native; native Kotlin and Swift | One Dart codebase builds Android and iOS (NFR-08); the same rendering on both platforms for the space schematic; official 2GIS Flutter SDK; recommended by the supervisor | Team learns Dart; 2GIS API key needed; recorded in the technology comparison, Decision 6 |
 
 ---
 
@@ -845,5 +846,5 @@ flowchart LR
 - SMS gateway for sign-in codes.
 - Tariff and rounding rule, to be agreed with the partner.
 - Plate recognition model: open-source ANPR fine-tuned on Kazakhstani plates, or the partner's existing camera software.
-- Backend framework: FastAPI (proposed) or NestJS. Mobile framework: React Native or Flutter.
+- Backend framework: FastAPI (proposed) or NestJS. The mobile framework is decided: Flutter (AD-13).
 - Correction expiry (proposed 15 minutes) and data retention (proposed 90 days).
