@@ -335,7 +335,7 @@ flowchart LR
 | Layout and devices | Parkings, areas, spaces, polygons, distance from the entrance, map position, devices, tokens | `parking`, `area`, `space`, `device` | I2, I3, I5 | FR-01, FR-05, FR-13 |
 
 Modules talk to each other only through their public functions, never through each other's tables.
-**Framework (proposed):** Python with FastAPI (see AD-12 in Section 9).
+**Framework:** Python with FastAPI (see AD-12 in Section 10). The code is in `backend/`.
 
 ### 5.3 Clients
 
@@ -426,7 +426,7 @@ stateDiagram-v2
 - In mode B, the exit time is the moment the driver taps "I am leaving"; the session moves to Awaiting payment immediately.
 
 ### 7.3 Payment without double charge (AD-8)
-- One `payment` row per attempt, all linked to one session. The provider request carries an **idempotency key = session id + amount**, so the same request sent twice creates one charge.
+- One `payment` row per attempt, all linked to one session. The provider request carries an **idempotency key = session id + amount + attempt number**, so the same request sent twice creates one charge, and a new attempt after a failure is still possible. A unique index allows only one Pending or Succeeded attempt per session.
 - The session moves to Paid only from the provider's **webhook** (signature checked), not from the app's redirect. A duplicate webhook for an already Paid session is ignored.
 - A retry after a failure is allowed only if no attempt for this session is Pending or Succeeded.
 - The provider runs in **test mode**: test cards, no real money (FR-22).
@@ -663,7 +663,7 @@ sequenceDiagram
 | AD-9 | Two entry modes as a setting | Plate recognition only | The partner may not allow gate cameras; mode B still lets us test the full flow | Two code paths for entry and exit; both tested |
 | AD-10 | Simulated barrier adapter | Real barrier integration | No access to the partner's barrier in the pilot | A real controller can replace the adapter without changing Sessions |
 | AD-11 | 2GIS on the client for map, routing, places | Yandex Maps; own map | Best local coverage of Astana, including gas stations and EV chargers | Depends on 2GIS API keys and terms |
-| AD-12 | FastAPI (proposed) | NestJS | Same language as edge and ML | To be recorded in the technology comparison |
+| AD-12 | FastAPI | NestJS | Same language as edge and ML | To be recorded in the technology comparison |
 | AD-13 | Flutter for the driver app | React Native; native Kotlin and Swift | One Dart codebase builds Android and iOS (NFR-08); the same rendering on both platforms for the space schematic; official 2GIS Flutter SDK; recommended by the supervisor | Team learns Dart; 2GIS API key needed; recorded in the technology comparison, Decision 6 |
 
 ---
@@ -775,7 +775,10 @@ flowchart LR
 | `POST /api/v1/auth/sms`, `POST /api/v1/auth/sms/verify` | public | Driver sign-in | UC-06 |
 | `POST /api/v1/me/vehicles` | driver | Add plate | UC-06 |
 | `POST /api/v1/sessions/check-in`, `POST /api/v1/sessions/{id}/check-out` | driver | Mode B entry and exit | UC-07, UC-09 |
+| `GET /api/v1/me` | driver | Phone and plate | UC-06 |
+| `POST /api/v1/auth/sign-out` | driver | Sign out; refused during an active session | UC-06 |
 | `GET /api/v1/me/sessions/current` | driver | Timer, amount, state | UC-08, UC-09 |
+| `GET /api/v1/me/sessions` | driver | Finished sessions (FR-26) | UC-08 |
 | `POST /api/v1/sessions/{id}/payments` | driver | Start a payment | UC-09, UC-10 |
 | `POST /api/v1/payments/webhook` | provider (signed) | Payment result | UC-09, UC-10 |
 | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | user | Operator session | UC-11 |
@@ -789,10 +792,25 @@ flowchart LR
 
 ### 13.3 I4: WebSocket messages
 
+`/api/v1/parkings/{id}/live` is public. It sends the whole state on connect, on every camera update and on every change. Every update is sent even when no space changed, because the app needs the new observation time to keep the data fresh (Section 6.3). The body is the same as in `GET /api/v1/parkings/{id}/states`; `free` and `occupied` are `null` when the data is stale.
+
 ```json
-{ "type": "summary", "parking_id": 1, "free": 12, "occupied": 8, "updated_at": "2026-11-12T08:14:47Z" }
-{ "type": "space_state", "space_id": 7, "state": "occupied", "source": "camera", "state_time": "2026-11-12T08:15:02Z" }
-{ "type": "session", "session_id": 381, "state": "awaiting_payment", "duration_min": 130, "amount": 1000 }
+{ "type": "states", "parking_id": 1, "server_time": "2026-11-12T08:15:03Z", "updated_at": "2026-11-12T08:15:02Z", "free": 12, "occupied": 8,
+  "spaces": [{ "space_id": 7, "state": "occupied", "source": "camera", "reason": null, "state_time": "2026-11-12T08:15:02Z" }] }
+```
+
+`/api/v1/me/live` is private: the first message from the app is `{ "token": "..." }`. `session` is `null` when there is nothing to show.
+
+```json
+{ "type": "session", "server_time": "2026-11-12T08:15:03Z",
+  "session": { "session_id": 381, "state": "awaiting_payment", "plate": "777ABA01", "entry_mode": "plate",
+               "entry_at": "2026-11-12T06:05:00Z", "exit_at": "2026-11-12T08:15:00Z", "duration_min": 130, "amount": 1000,
+               "tariff": { "price_per_hour": 500, "grace_minutes": 15 } } }
+```
+
+The operator panel will also receive barrier messages (not built yet):
+
+```json
 { "type": "barrier", "session_id": 381, "state": "open" }
 ```
 
@@ -846,5 +864,4 @@ flowchart LR
 - SMS gateway for sign-in codes.
 - Tariff and rounding rule, to be agreed with the partner.
 - Plate recognition model: open-source ANPR fine-tuned on Kazakhstani plates, or the partner's existing camera software.
-- Backend framework: FastAPI (proposed) or NestJS. The mobile framework is decided: Flutter (AD-13).
 - Correction expiry (proposed 15 minutes) and data retention (proposed 90 days).
