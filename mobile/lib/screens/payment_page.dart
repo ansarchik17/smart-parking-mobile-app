@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_controller.dart';
+import '../data/parkit_api.dart';
 import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -12,14 +14,21 @@ Future<void> openPayment(BuildContext context) async {
   final navigator = Navigator.of(context);
   await runAction(context, () async {
     final attempt = await app.startPayment();
+    if (attempt.url case final url?) {
+      // The result arrives through the session, not from this page.
+      final opened = await launchUrl(url, mode: LaunchMode.inAppBrowserView);
+      if (!opened) {
+        throw const ApiException('Не удалось открыть страницу оплаты.');
+      }
+      return;
+    }
     await navigator.push(
       MaterialPageRoute<void>(builder: (_) => PaymentPage(attempt: attempt)),
     );
   });
 }
 
-/// Stand-in for the provider's hosted page. With a real provider this becomes
-/// an in-app browser. The app itself never asks for card data (NFR-07).
+/// Stand-in for the provider's page in the demo without a server. The app itself never asks for card data (NFR-07).
 class PaymentPage extends StatelessWidget {
   const PaymentPage({super.key, required this.attempt});
 

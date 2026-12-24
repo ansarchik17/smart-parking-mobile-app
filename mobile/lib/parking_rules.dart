@@ -2,8 +2,8 @@ import 'models.dart';
 
 /// Pure rules from the requirements. No Flutter code, so they are easy to test.
 
-bool isStale(DateTime time, DateTime now, Duration limit) =>
-    now.difference(time) > limit;
+bool isStale(DateTime? time, DateTime now, Duration limit) =>
+    time == null || now.difference(time) > limit;
 
 /// The state to show right now. The app applies the freshness limit itself, so
 /// old data is never shown as current even without a network (FR-08, FR-11).
