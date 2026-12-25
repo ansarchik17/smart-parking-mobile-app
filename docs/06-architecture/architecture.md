@@ -335,7 +335,7 @@ flowchart LR
 | Layout and devices | Parkings, areas, spaces, polygons, distance from the entrance, map position, devices, tokens | `parking`, `area`, `space`, `device` | I2, I3, I5 | FR-01, FR-05, FR-13 |
 
 Modules talk to each other only through their public functions, never through each other's tables.
-**Framework:** Python with FastAPI (see AD-12 in Section 10). The code is in `backend/`.
+**Language:** Go, with the standard `net/http` server and `pgx` for PostgreSQL (see AD-12 in Section 10). The code is in `backend/`.
 
 ### 5.3 Clients
 
@@ -670,7 +670,7 @@ sequenceDiagram
 | AD-9 | Two entry modes as a setting | Plate recognition only | The partner may not allow gate cameras; mode B still lets us test the full flow | Two code paths for entry and exit; both tested |
 | AD-10 | Simulated barrier adapter | Real barrier integration | No access to the partner's barrier in the pilot | A real controller can replace the adapter without changing Sessions |
 | AD-11 | 2GIS on the client for map, routing, places | Yandex Maps; own map | Best local coverage of Astana, including gas stations and EV chargers | Depends on 2GIS API keys and terms |
-| AD-12 | FastAPI | NestJS | Same language as edge and ML | To be recorded in the technology comparison |
+| AD-12 | Go for the backend | Python with FastAPI; Node.js with NestJS | Choice of the team; one small program without a runtime to install; goroutines suit many open WebSocket connections; types are checked before the start | The edge device and ML stay in Python, so the project has two server-side languages, joined only by `POST /ingest`; the API description is kept by hand and checked by a test; recorded in the technology comparison, Decision 12 |
 | AD-13 | Flutter for the driver app | React Native; native Kotlin and Swift | One Dart codebase builds Android and iOS (NFR-08); the same rendering on both platforms for the space schematic; official 2GIS Flutter SDK; recommended by the supervisor | Team learns Dart; 2GIS API key needed; recorded in the technology comparison, Decision 6 |
 
 ---

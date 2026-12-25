@@ -1,8 +1,5 @@
-.venv
-**/__pycache__
-*.egg-info
-.pytest_cache
-.ruff_cache
-build
-tests
 .env
+**/*_test.go
+compose.yaml
+Dockerfile
+README.md

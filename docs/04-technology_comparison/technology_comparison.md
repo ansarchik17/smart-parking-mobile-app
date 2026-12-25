@@ -123,7 +123,17 @@ This document compares the alternatives for the key technical decisions of the p
 
 **Decision:** browsing is anonymous; sign-in by phone and SMS code is needed only for entry, session and payment. Consent is collected at sign-up.
 
-## 13. Summary of Choices
+## 13. Decision 12: Backend language
+
+| Option | Description | Advantages | Disadvantages | Fit for the project |
+|---|---|---|---|---|
+| A. Go | Compiled language with an HTTP server in the standard library | One small program to deploy; many open WebSocket connections are cheap; types are checked before the start | Not the language of the edge device and ML; the API description is not generated from the code | **Chosen by the team** |
+| B. Python with FastAPI | Web framework that generates the API description | Same language as edge and ML; quick to write | Needs an interpreter and packages on the server; many errors show only at run time | Good fit, not chosen |
+| C. Node.js with NestJS | TypeScript framework | Same language as the operator web panel | One more runtime and many dependencies; a larger framework than the pilot needs | Not chosen |
+
+**Decision:** Go. The load of one pilot site is small, so any of the three would be fast enough; speed is not the reason. The edge device keeps Python, because OpenCV and the training tools are used from it. It talks to the backend only through `POST /ingest`, so the two languages do not mix.
+
+## 14. Summary of Choices
 
 | Decision | Choice | Requirement it supports |
 |---|---|---|
@@ -131,6 +141,7 @@ This document compares the alternatives for the key technical decisions of the p
 | Model | Small CNN, baseline classical model | Accuracy under local conditions |
 | Processing location | Local device at the site | Limited personal data; works with weak internet |
 | Database | PostgreSQL | Audit log and operator corrections |
+| Backend language | Go | Live updates and one simple server for the pilot |
 | Live updates | WebSocket + REST | Freshness indicator |
 | Mobile | Flutter (cross-platform) | Both platforms with a two-person team |
 | Operator panel | Web app | Corrections, closures, sessions, reports |
@@ -139,7 +150,7 @@ This document compares the alternatives for the key technical decisions of the p
 | Map and routing | 2GIS | City map, gas stations, EV chargers, route |
 | Driver identity | Anonymous browsing, phone + SMS for sessions | Minimal personal data |
 
-## 14. Open Risks
+## 15. Open Risks
 - Per-space accuracy may drop under snow; fallback is object detection (Option B in Decision 1).
 - Camera permissions and fixed position must be agreed with the partner before development.
 - Server location must be confirmed against Kazakhstani personal-data rules with the supervisor.
