@@ -1,0 +1,49 @@
+# Local demo: docker compose up --build
+# The default secrets below are public. Set your own before putting this on a server.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: parkit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parkit}
+      POSTGRES_DB: parkit
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U parkit -h 127.0.0.1
+      interval: 2s
+      retries: 30
+
+  backend:
+    build: .
+    image: parkit-backend
+    environment:
+      PARKIT_DATABASE_URL: postgresql+psycopg://parkit:${POSTGRES_PASSWORD:-parkit}@db:5432/parkit
+      PARKIT_DEVICE_TOKEN: ${PARKIT_DEVICE_TOKEN:-dev-device-token}
+      PARKIT_WEBHOOK_SECRET: ${PARKIT_WEBHOOK_SECRET:-dev-webhook-secret}
+      # Every SMS code is 1234. Set it to an empty value to get random codes in the log.
+      PARKIT_DEMO_SMS_CODE: ${PARKIT_DEMO_SMS_CODE-1234}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: python -c "import urllib.request as r; r.urlopen('http://localhost:8000/health')"
+      interval: 3s
+      retries: 30
+
+  # Pretends to be the camera. To control it: docker compose attach camera
+  camera:
+    image: parkit-backend
+    command: python -m parkit.simulator --url http://backend:8000
+    environment:
+      PARKIT_DEVICE_TOKEN: ${PARKIT_DEVICE_TOKEN:-dev-device-token}
+    stdin_open: true
+    tty: true
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db:
