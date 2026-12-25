@@ -407,12 +407,17 @@ stateDiagram-v2
     [*] --> Open: entry (plate read or check-in)
     [*] --> NeedsReview: plate not read at entry
     Open --> AwaitingPayment: exit recorded, amount calculated
-    Open --> NeedsReview: exit plate not matched / no exit for 24 h
+    [*] --> NeedsReview: exit plate not read or not matched
     AwaitingPayment --> Paid: provider confirms
     AwaitingPayment --> PaymentFailed: provider declines
     PaymentFailed --> Paid: retry succeeds
-    PaymentFailed --> NeedsReview: operator takes it
-    NeedsReview --> Open: operator enters plate
+    NeedsReview --> Open: operator enters plate (entry)
+    NeedsReview --> Closed: operator enters plate (exit), the open session gets the exit
+    AwaitingPayment --> Paid: operator allows exit with reason
+    PaymentFailed --> Paid: operator allows exit with reason
+    Open --> Closed: operator closes with reason
+    AwaitingPayment --> Closed: operator closes with reason
+    PaymentFailed --> Closed: operator closes with reason
     NeedsReview --> Paid: operator allows exit with reason
     NeedsReview --> Closed: operator closes with reason
     Paid --> Closed: barrier "open" shown, vehicle left
@@ -423,6 +428,8 @@ stateDiagram-v2
 - A session has a fixed `tariff_id` from entry time; the amount is calculated once, at exit, by the Tariffs module (Section 3.5 of the requirements).
 - In mode A, one open session per plate. In mode B, one open session per driver.
 - Exit is allowed only in state **Paid** or by an operator action with a reason. Then the Barrier adapter publishes "open".
+- A session open for more than 24 hours stays Open, so that the car can still leave as usual, but the operator sees it in the list as "entry without exit".
+- When the operator allows exit or closes a session, an unfinished payment is cancelled, so the driver cannot pay for a settled session.
 - In mode B, the exit time is the moment the driver taps "I am leaving"; the session moves to Awaiting payment immediately.
 
 ### 7.3 Payment without double charge (AD-8)
@@ -702,7 +709,7 @@ The rule for every availability failure: **show `unknown`, never a wrong state**
 - **Drivers:** SMS code sign-in with rate limiting; consent at sign-up; a driver sees only their own sessions.
 - **Plates:** only text is stored; plate images stay in edge memory; anonymized after 90 days (proposed).
 - **Payments:** card data only on the provider's side; webhook signature checked; idempotency key unique in the database.
-- **Audit:** no UPDATE or DELETE rights on `audit_log` for the application database user.
+- **Audit:** a database trigger rejects UPDATE and DELETE on `audit_log`.
 - **Transport:** HTTPS and WSS only. **Hosting:** server in Kazakhstan.
 
 ### 11.4 Testability
@@ -782,13 +789,16 @@ flowchart LR
 | `POST /api/v1/sessions/{id}/payments` | driver | Start a payment | UC-09, UC-10 |
 | `POST /api/v1/payments/webhook` | provider (signed) | Payment result | UC-09, UC-10 |
 | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | user | Operator session | UC-11 |
-| `GET /api/v1/parkings/{id}/sessions?state=` | operator | Open and problem sessions | UC-12, UC-16 |
+| `GET /api/v1/parkings/{id}/sessions?state=&problems=` | operator | Open and problem sessions | UC-12, UC-16 |
 | `POST /api/v1/closures`, `DELETE /api/v1/closures/{id}` | operator | Closures | UC-13, UC-14 |
 | `POST /api/v1/corrections`, `DELETE /api/v1/corrections/{id}` | operator | Corrections | UC-15 |
 | `POST /api/v1/sessions/{id}/resolve` | operator | Enter plate, allow exit, or close, with reason | UC-16 |
-| `GET /api/v1/audit` | operator | Audit log | UC-18 |
-| `GET /api/v1/reports/quality?from=&to=` | operator | Quality report | UC-19 |
-| `PUT /api/v1/parkings/{id}/tariff`, `PUT /api/v1/areas/{id}/spaces`, `POST /api/v1/users`, `POST /api/v1/devices` | admin | Setup | UC-21 |
+| `GET /api/v1/parkings/{id}/closures`, `GET /api/v1/parkings/{id}/corrections` | operator | What is in force now | UC-12 |
+| `GET /api/v1/parkings/{id}/barrier` | operator | Last openings of the barrier | UC-17 |
+| `PUT /api/v1/parkings/{id}/tariff` | operator | Tariff for new sessions (FR-40) | UC-21 |
+| `GET /api/v1/audit?parking_id=` | operator | Audit log | UC-18 |
+| `GET /api/v1/reports/quality?parking_id=&from=&to=` | operator | Quality report | UC-19 |
+| `PUT /api/v1/areas/{id}/spaces`, `POST /api/v1/users`, `POST /api/v1/devices` | admin | Setup | UC-21 |
 
 ### 13.3 I4: WebSocket messages
 
@@ -808,10 +818,11 @@ flowchart LR
                "tariff": { "price_per_hour": 500, "grace_minutes": 15 } } }
 ```
 
-The operator panel will also receive barrier messages (not built yet):
+`/api/v1/parkings/{id}/operator-live` is for the operator panel and also starts with `{ "token": "..." }`. It sends all unfinished sessions on connect and on every change, and a message each time the barrier opens. It does not count as activity: when the operator's session ends after 15 idle minutes, it closes with code 4401.
 
 ```json
-{ "type": "barrier", "session_id": 381, "state": "open" }
+{ "type": "sessions", "server_time": "2026-11-12T08:15:03Z", "sessions": [{ "session_id": 382, "state": "needs_review", "problem": "plate_not_recognized", "...": "..." }] }
+{ "type": "barrier", "session_id": 381, "plate": "777ABA01", "state": "open" }
 ```
 
 ---
@@ -859,6 +870,7 @@ The operator panel will also receive barrier messages (not built yet):
 ---
 
 ## 16. Open Questions
+- The full-screen barrier page at the exit would ask for a login after 15 idle minutes (NFR-10). It needs its own access, for example a device token.
 - Entry mode for the pilot (A or B), depending on the partner's cameras.
 - Payment provider with a test mode, and its webhook format.
 - SMS gateway for sign-in codes.

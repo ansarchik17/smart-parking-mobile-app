@@ -49,7 +49,7 @@ async def ingest(body: IngestIn, device: CurrentDevice, db: Db, hub: HubDep) -> 
             row.detected, row.detected_reason = o.state, o.reason
             row.confidence, row.observed_at = o.confidence, o.observed_at
 
-    drivers_to_notify = set()
+    changed_sessions = {}
     for event in sorted(gate_events, key=lambda e: e.occurred_at):
         # A plate in a wrong format is a failed read, too.
         plate = normalize_plate(event.plate_text or "") if event.recognized else None
@@ -71,7 +71,7 @@ async def ingest(body: IngestIn, device: CurrentDevice, db: Db, hub: HubDep) -> 
         handle = sessions.vehicle_entered if event.direction == "in" else sessions.vehicle_at_exit
         session = await handle(db, parking, plate, event.occurred_at)
         if session:
-            drivers_to_notify.add(session.driver_id)
+            changed_sessions[session.id] = session
 
     device.last_seen_at = now
     device.clock_error = any(o.observed_at > latest for o in body.observations) or any(
@@ -85,8 +85,8 @@ async def ingest(body: IngestIn, device: CurrentDevice, db: Db, hub: HubDep) -> 
     # Sent even if no state changed: phones need the new time of the data.
     if observations:
         publish_states(hub, states)
-    for driver_id in drivers_to_notify:
-        await sessions.publish_session(db, hub, driver_id, now)
+    for session in changed_sessions.values():
+        await sessions.publish_session(db, hub, session, now)
     accepted = len(observations) + len(gate_events)
     return IngestOut(
         accepted=accepted,

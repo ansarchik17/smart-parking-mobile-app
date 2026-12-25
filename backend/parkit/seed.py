@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from .add_operator import save_operator
 from .config import Settings
 from .deps import hash_token
 from .models import Closure, Device, EntryMode, Parking, Space, Tariff
@@ -71,6 +72,8 @@ def main() -> None:
     settings = Settings()
     with Session(create_engine(settings.database_url)) as db:
         seed(db, settings.device_token, args.entry_mode and EntryMode(args.entry_mode))
+        if settings.demo_operator_password:
+            save_operator(db, "operator", settings.demo_operator_password, PARKING_ID)
     print("Parking is ready.")
 
 

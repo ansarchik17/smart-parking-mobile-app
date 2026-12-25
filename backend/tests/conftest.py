@@ -12,12 +12,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
+from parkit.add_operator import save_operator
 from parkit.config import Settings
 from parkit.main import create_app
 from parkit.models import Base, EntryMode, Parking
 from parkit.seed import DEVICE_ID, PARKING_ID, seed
 
 DEVICE_TOKEN = "test-device-token"
+OPERATOR_PASSWORD = "correct horse"
 PLATE = "777ABA01"
 PHONE = "+77011234567"
 
@@ -119,3 +121,18 @@ def sign_in(client):
         return headers
 
     return _sign_in
+
+
+@pytest.fixture
+def operator(client, db) -> dict:
+    """Headers of a logged-in operator of the pilot parking."""
+    save_operator(db, "aigerim", OPERATOR_PASSWORD, PARKING_ID)
+    return log_in(client, "aigerim")
+
+
+def log_in(client, login: str) -> dict:
+    response = client.post(
+        "/api/v1/auth/login", json={"login": login, "password": OPERATOR_PASSWORD}
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['token']}"}

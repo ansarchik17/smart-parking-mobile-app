@@ -1,11 +1,9 @@
 """Driver account and mode B entry and exit (architecture, section 13.2)."""
 
-import asyncio
 import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, ValidationError
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
@@ -33,7 +31,7 @@ from .models import (
     SmsCode,
     Vehicle,
 )
-from .realtime import stream
+from .realtime import receive_token, stream
 from .rules import normalize_phone, normalize_plate
 from .schemas import (
     CheckInIn,
@@ -162,7 +160,7 @@ async def add_vehicle(body: VehicleIn, driver: CurrentDriver, db: Db, hub: HubDe
     )
     out = await _driver_out(db, driver)
     await db.commit()
-    await sessions.publish_session(db, hub, driver.id, utcnow())
+    await sessions.publish_to_driver(db, hub, driver.id, utcnow())
     return out
 
 
@@ -183,6 +181,8 @@ async def get_history(driver: CurrentDriver, db: Db) -> list[SessionOut]:
         .where(
             ParkingSession.driver_id == driver.id,
             ParkingSession.state.in_([SessionState.PAID, SessionState.CLOSED]),
+            # The operator can close a session that has no exit or amount.
+            ParkingSession.amount.is_not(None),
         )
         .order_by(ParkingSession.id.desc())
         .limit(100)
@@ -207,7 +207,7 @@ async def check_in(body: CheckInIn, driver: CurrentDriver, db: Db, hub: HubDep) 
     )
     out = SessionOut.of(session)
     await db.commit()
-    await sessions.publish_session(db, hub, driver.id, now)
+    await sessions.publish_session(db, hub, session, now)
     return out
 
 
@@ -224,33 +224,23 @@ async def check_out(session_id: int, driver: CurrentDriver, db: Db, hub: HubDep)
         raise HTTPException(409, "Здесь выезд отмечает камера.")
     now = utcnow()
     if session.state == SessionState.OPEN:
-        sessions.record_exit(session, now)
+        sessions.record_exit(db, session, now)
     out = SessionOut.of(session)
     await db.commit()
-    await sessions.publish_session(db, hub, driver.id, now)
+    await sessions.publish_session(db, hub, session, now)
     return out
-
-
-class _LiveAuth(BaseModel):
-    token: str
 
 
 @router.websocket("/me/live")
 async def live_session(socket: WebSocket) -> None:
-    """The driver's session. The first message must be {"token": "..."}: browsers
-    cannot set headers here, and tokens in the address end up in server logs."""
+    """The driver's current session. The first message must be {"token": "..."}."""
     await socket.accept()
     app = socket.app
-    try:
-        async with asyncio.timeout(10):
-            auth = _LiveAuth.model_validate_json(await socket.receive_text())
-    except WebSocketDisconnect:
-        return
-    except (ValidationError, TimeoutError, KeyError):
-        await socket.close(code=4401)
+    token = await receive_token(socket)
+    if token is None:
         return
     async with app.state.sessionmaker() as db:
-        driver = await find_driver(db, auth.token)
+        driver = await find_driver(db, token)
         if driver is None:
             await socket.close(code=4401)
             return

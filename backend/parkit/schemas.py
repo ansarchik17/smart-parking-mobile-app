@@ -1,8 +1,9 @@
 """JSON bodies of the API."""
 
-from typing import Literal
+from datetime import datetime, timedelta
+from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, model_validator
 
 from .models import EntryMode, ParkingSession, SessionState
 from .rules import SpaceStatus, StateSource
@@ -160,3 +161,128 @@ class IngestOut(BaseModel):
 class WebhookIn(BaseModel):
     payment_id: str
     status: Literal["succeeded", "declined"]
+
+
+# Operator panel
+
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+# After this time an open session is shown as "entry without exit" (FR-36).
+NO_EXIT_AFTER = timedelta(hours=24)
+
+
+class LoginIn(BaseModel):
+    login: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
+class LoggedInOut(BaseModel):
+    token: str
+    parking_ids: list[int]
+
+
+class OperatorSessionOut(SessionOut):
+    # Why the operator should look at it, or null.
+    problem: Literal["plate_not_recognized", "no_entry", "payment_failed", "no_exit"] | None
+
+    @classmethod
+    def of(cls, session: ParkingSession, now: datetime) -> "OperatorSessionOut":
+        problem = None
+        if session.state == SessionState.NEEDS_REVIEW:
+            problem = "no_entry" if session.plate else "plate_not_recognized"
+        elif session.state == SessionState.PAYMENT_FAILED:
+            problem = "payment_failed"
+        elif session.state == SessionState.OPEN and now - session.entry_at > NO_EXIT_AFTER:
+            problem = "no_exit"
+        return cls(**SessionOut.of(session).model_dump(), problem=problem)
+
+
+class OperatorSessionsMessage(BaseModel):
+    """Live channel of the operator: all unfinished sessions."""
+
+    type: Literal["sessions"] = "sessions"
+    server_time: AwareDatetime
+    sessions: list[OperatorSessionOut]
+
+
+class BarrierMessage(BaseModel):
+    type: Literal["barrier"] = "barrier"
+    session_id: int
+    plate: str | None
+    state: Literal["open"] = "open"
+
+
+class BarrierEventOut(BaseModel):
+    session_id: int
+    plate: str | None
+    reason: Literal["paid", "operator"]
+    created_at: AwareDatetime
+
+
+class ResolveIn(BaseModel):
+    action: Literal["enter_plate", "allow_exit", "close"]
+    plate: str | None = None
+    reason: Reason
+
+    @model_validator(mode="after")
+    def _plate_is_given(self) -> "ResolveIn":
+        if (self.action == "enter_plate") != (self.plate is not None):
+            raise ValueError("plate is required for enter_plate and only for it")
+        return self
+
+
+class ClosureIn(BaseModel):
+    parking_id: int
+    # Without it the whole parking is closed.
+    space_ids: list[int] | None = Field(default=None, min_length=1)
+    reason: Reason
+
+
+class ClosureOut(BaseModel):
+    id: int
+    space_id: int
+    reason: str
+    opened_at: AwareDatetime
+
+
+class CorrectionIn(BaseModel):
+    space_id: int
+    state: Literal["free", "occupied"]
+    reason: Reason
+
+
+class CorrectionOut(BaseModel):
+    id: int
+    space_id: int
+    detected_state: SpaceStatus
+    corrected_state: SpaceStatus
+    reason: str
+    created_at: AwareDatetime
+    expires_at: AwareDatetime
+
+
+class TariffIn(BaseModel):
+    price_per_hour: int = Field(ge=0, le=100_000)
+    grace_minutes: int = Field(ge=0, le=59)
+    reason: Reason
+
+
+class AuditOut(BaseModel):
+    id: int
+    login: str
+    action: str
+    target: str
+    before: dict[str, Any] | None
+    after: dict[str, Any] | None
+    reason: str | None
+    created_at: AwareDatetime
+
+
+class QualityReportOut(BaseModel):
+    from_: AwareDatetime = Field(serialization_alias="from")
+    to: AwareDatetime
+    # Share of time from 0 to 1 over all spaces, null if there is no data.
+    unknown_share: float | None
+    corrections: int
+    gate_reads: int
+    failed_gate_reads: int
