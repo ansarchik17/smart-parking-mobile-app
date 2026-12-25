@@ -1,0 +1,2368 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Parkit API",
+    "version": "1.0.0",
+    "description": "Токен из ответа на вход вставьте в Authorize.\n\nWebSocket, они здесь не вызываются:\n- `/api/v1/parkings/{id}/live`: все места и счётчик.\n- `/api/v1/me/live`: стоянка водителя, первым сообщением `{\"token\": \"...\"}`.\n- `/api/v1/parkings/{id}/operator-live`: стоянки и шлагбаум для оператора, первым сообщением `{\"token\": \"...\"}`."
+  },
+  "paths": {
+    "/api/v1/parkings": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Get Parkings",
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParkingOut"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parkings/{id}/layout": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Get Layout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpaceOut"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parkings/{id}/states": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "Get States",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatesOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sms": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Request Sms Code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Готово"
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sms/verify": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Verify Sms Code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedInOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sign-out": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Sign Out",
+        "responses": {
+          "204": {
+            "description": "Готово"
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Get Me",
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/vehicles": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Add Vehicle",
+        "description": "Sets the driver's plate. If the car is already inside, links its session.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/sessions/current": {
+      "get": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Get Current Session",
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SessionOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/sessions": {
+      "get": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Get History",
+        "description": "Finished sessions, newest first (FR-26).",
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sessions/check-in": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Check In",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sessions/{id}/check-out": {
+      "post": {
+        "tags": [
+          "driver"
+        ],
+        "summary": "Check Out",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{id}/payments": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Start Payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/webhook": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Webhook",
+        "parameters": [
+          {
+            "name": "x-signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Готово"
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedInOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Logout",
+        "responses": {
+          "204": {
+            "description": "Готово"
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/parkings/{id}/closures": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Get Closures",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClosureOut"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/closures": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Close Spaces",
+        "description": "Closes the given spaces or the whole parking. Spaces that are already closed are skipped.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClosureOut"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/closures/{id}": {
+      "delete": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Remove Closure",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Готово"
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parkings/{id}/corrections": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Get Corrections",
+        "description": "Corrections that are in force now.",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CorrectionOut"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/corrections": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Correct State",
+        "description": "Overrides the camera for 15 minutes. A new correction replaces the previous one.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/corrections/{id}": {
+      "delete": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Remove Correction",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Готово"
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parkings/{id}/sessions": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Get Sessions",
+        "description": "Unfinished sessions, newest first. `state` picks other states, the last\n200 sessions at most; `problems` leaves only those that need the operator.",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionState"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "problems",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OperatorSessionOut"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{id}/resolve": {
+      "post": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Resolve Session",
+        "description": "Returns the session that changed. If the plate was read only by the\noperator at the exit, this is the open session of that car.",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorSessionOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parkings/{id}/barrier": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Get Barrier Events",
+        "description": "The last 20 times the simulated barrier opened.",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BarrierEventOut"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parkings/{id}/tariff": {
+      "put": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Set Tariff",
+        "description": "Applies only to sessions opened after the change (FR-40).",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Get Audit",
+        "description": "Newest first. For the next page pass the last id as `before_id`.",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parking_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "before_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditOut"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/quality": {
+      "get": {
+        "tags": [
+          "operator"
+        ],
+        "summary": "Get Quality Report",
+        "description": "Data quality for a period (FR-39). Time in the future is not counted.",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parking_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityReportOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest": {
+      "post": {
+        "tags": [
+          "device"
+        ],
+        "summary": "Ingest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Готово",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestOut"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AuditOut": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "login": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "login",
+          "action",
+          "target",
+          "before",
+          "after",
+          "reason",
+          "created_at"
+        ]
+      },
+      "BarrierEventOut": {
+        "properties": {
+          "session_id": {
+            "type": "integer"
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "operator"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "plate",
+          "reason",
+          "created_at"
+        ]
+      },
+      "CheckInIn": {
+        "properties": {
+          "parking_id": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parking_id"
+        ]
+      },
+      "ClosureIn": {
+        "properties": {
+          "parking_id": {
+            "type": "integer"
+          },
+          "space_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "parking_id",
+          "reason"
+        ]
+      },
+      "ClosureOut": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "space_id": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "space_id",
+          "reason",
+          "opened_at"
+        ]
+      },
+      "CorrectionIn": {
+        "properties": {
+          "space_id": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "free",
+              "occupied"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "space_id",
+          "state",
+          "reason"
+        ]
+      },
+      "CorrectionOut": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "space_id": {
+            "type": "integer"
+          },
+          "detected_state": {
+            "$ref": "#/components/schemas/SpaceStatus"
+          },
+          "corrected_state": {
+            "$ref": "#/components/schemas/SpaceStatus"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "space_id",
+          "detected_state",
+          "corrected_state",
+          "reason",
+          "created_at",
+          "expires_at"
+        ]
+      },
+      "DriverOut": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "phone",
+          "plate"
+        ]
+      },
+      "EntryMode": {
+        "type": "string",
+        "enum": [
+          "plate",
+          "app"
+        ]
+      },
+      "GateEventIn": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "plate_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recognized": {
+            "type": "boolean"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "recognized",
+          "occurred_at"
+        ]
+      },
+      "IngestIn": {
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationIn"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "default": []
+          },
+          "gate_events": {
+            "items": {
+              "$ref": "#/components/schemas/GateEventIn"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id"
+        ]
+      },
+      "IngestOut": {
+        "properties": {
+          "accepted": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "rejected"
+        ],
+        "description": "Rejected items must not be sent again: they would be rejected every time."
+      },
+      "LoggedInOut": {
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "parking_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "parking_ids"
+        ]
+      },
+      "LoginIn": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "password"
+        ]
+      },
+      "ObservationIn": {
+        "properties": {
+          "space_id": {
+            "type": "integer"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "free",
+              "occupied",
+              "unknown"
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low_confidence",
+                  "view_lost"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "space_id",
+          "observed_at",
+          "state"
+        ]
+      },
+      "OperatorSessionOut": {
+        "properties": {
+          "session_id": {
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SessionState"
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entry_mode": {
+            "$ref": "#/components/schemas/EntryMode"
+          },
+          "entry_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exit_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tariff": {
+            "$ref": "#/components/schemas/TariffOut"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "plate_not_recognized",
+                  "no_entry",
+                  "payment_failed",
+                  "no_exit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "state",
+          "plate",
+          "entry_mode",
+          "entry_at",
+          "exit_at",
+          "duration_min",
+          "amount",
+          "tariff",
+          "problem"
+        ]
+      },
+      "ParkingOut": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          },
+          "entry_mode": {
+            "$ref": "#/components/schemas/EntryMode"
+          },
+          "freshness_limit_s": {
+            "type": "integer"
+          },
+          "tariff": {
+            "$ref": "#/components/schemas/TariffOut"
+          },
+          "free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occupied": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lon",
+          "entry_mode",
+          "freshness_limit_s",
+          "tariff",
+          "free",
+          "occupied",
+          "updated_at"
+        ]
+      },
+      "PaymentOut": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "payment_url": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "session_id",
+          "amount",
+          "payment_url"
+        ]
+      },
+      "QualityReportOut": {
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unknown_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corrections": {
+            "type": "integer"
+          },
+          "gate_reads": {
+            "type": "integer"
+          },
+          "failed_gate_reads": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "unknown_share",
+          "corrections",
+          "gate_reads",
+          "failed_gate_reads"
+        ]
+      },
+      "ResolveIn": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "enter_plate",
+              "allow_exit",
+              "close"
+            ]
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "reason"
+        ]
+      },
+      "SessionOut": {
+        "properties": {
+          "session_id": {
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SessionState"
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entry_mode": {
+            "$ref": "#/components/schemas/EntryMode"
+          },
+          "entry_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exit_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tariff": {
+            "$ref": "#/components/schemas/TariffOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "state",
+          "plate",
+          "entry_mode",
+          "entry_at",
+          "exit_at",
+          "duration_min",
+          "amount",
+          "tariff"
+        ]
+      },
+      "SessionState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "awaiting_payment",
+          "paid",
+          "payment_failed",
+          "needs_review",
+          "closed"
+        ]
+      },
+      "SignedInOut": {
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "driver": {
+            "$ref": "#/components/schemas/DriverOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "driver"
+        ]
+      },
+      "SmsRequest": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phone"
+        ]
+      },
+      "SmsVerify": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "phone",
+          "code",
+          "consent"
+        ]
+      },
+      "SpaceOut": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "distance_from_entrance_m": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "x",
+          "y",
+          "distance_from_entrance_m"
+        ]
+      },
+      "SpaceStateOut": {
+        "properties": {
+          "space_id": {
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SpaceStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/StateSource"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "space_id",
+          "state",
+          "source",
+          "reason",
+          "state_time"
+        ]
+      },
+      "SpaceStatus": {
+        "type": "string",
+        "enum": [
+          "free",
+          "occupied",
+          "unavailable",
+          "unknown"
+        ]
+      },
+      "StateSource": {
+        "type": "string",
+        "enum": [
+          "camera",
+          "operator",
+          "system"
+        ]
+      },
+      "StatesOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "states",
+            "default": "states"
+          },
+          "parking_id": {
+            "type": "integer"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occupied": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spaces": {
+            "items": {
+              "$ref": "#/components/schemas/SpaceStateOut"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parking_id",
+          "server_time",
+          "updated_at",
+          "free",
+          "occupied",
+          "spaces"
+        ],
+        "description": "Everything the schematic needs. `GET .../states` and the live channel use the same body."
+      },
+      "TariffIn": {
+        "properties": {
+          "price_per_hour": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0
+          },
+          "grace_minutes": {
+            "type": "integer",
+            "maximum": 59.0,
+            "minimum": 0.0
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "price_per_hour",
+          "grace_minutes",
+          "reason"
+        ]
+      },
+      "TariffOut": {
+        "properties": {
+          "price_per_hour": {
+            "type": "integer"
+          },
+          "grace_minutes": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price_per_hour",
+          "grace_minutes"
+        ]
+      },
+      "VehicleIn": {
+        "properties": {
+          "plate": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plate"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Текст, который можно показать человеку"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Токен из ответа на вход",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

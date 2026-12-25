@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тестовая оплата</title>
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 26rem; margin: 0 auto;
+         padding: 2rem 1rem; color: #1b1b1b; background: #fff }
+  h1 { font-size: 1.1rem; font-weight: 600; margin: 0 }
+  .amount { font-size: 2.5rem; font-weight: 700; margin: 1rem 0 }
+  button { font: inherit; width: 100%; padding: .9rem; margin-top: .75rem; border-radius: .6rem;
+           border: 1px solid #1b1b1b; background: #fff; color: #1b1b1b; cursor: pointer }
+  button.main { background: #1b1b1b; color: #fff }
+</style>
+<h1>Тестовый платёжный провайдер</h1>
+<p class="amount">{{.Amount}} ₸</p>
+{{if eq .Status "succeeded"}}<p>Оплата прошла. Вернитесь в приложение.</p>
+{{else if eq .Status "declined"}}<p>Банк отклонил оплату. Вернитесь в приложение и попробуйте ещё раз.</p>
+{{else if eq .Status "cancelled"}}<p>Платёж отменён, платить не нужно.</p>
+{{else}}<p>Деньги не списываются. Выберите, какой картой оплатить.</p>
+<form method="post" action="/test-provider/{{.ID}}/succeeded">
+  <button class="main">Карта, оплата пройдёт</button>
+</form>
+<form method="post" action="/test-provider/{{.ID}}/declined">
+  <button>Карта, банк откажет</button>
+</form>
+{{end}}</html>

@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parkit}
       POSTGRES_DB: parkit
     volumes:
-      - db:/var/lib/postgresql
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: pg_isready -U parkit -h 127.0.0.1
       interval: 2s
@@ -18,7 +18,7 @@ services:
     build: .
     image: parkit-backend
     environment:
-      PARKIT_DATABASE_URL: postgresql+psycopg://parkit:${POSTGRES_PASSWORD:-parkit}@db:5432/parkit
+      PARKIT_DATABASE_URL: postgres://parkit:${POSTGRES_PASSWORD:-parkit}@db:5432/parkit
       PARKIT_DEVICE_TOKEN: ${PARKIT_DEVICE_TOKEN:-dev-device-token}
       PARKIT_WEBHOOK_SECRET: ${PARKIT_WEBHOOK_SECRET:-dev-webhook-secret}
       # Every SMS code is 1234. Set it to an empty value to get random codes in the log.
@@ -31,14 +31,14 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: python -c "import urllib.request as r; r.urlopen('http://localhost:8000/health')"
+      test: wget -q -O /dev/null http://127.0.0.1:8000/health
       interval: 3s
       retries: 30
 
   # Pretends to be the camera. To control it: docker compose attach camera
   camera:
     image: parkit-backend
-    command: python -m parkit.simulator --url http://backend:8000
+    command: camera --url http://backend:8000
     environment:
       PARKIT_DEVICE_TOKEN: ${PARKIT_DEVICE_TOKEN:-dev-device-token}
     stdin_open: true
@@ -48,4 +48,4 @@ services:
         condition: service_healthy
 
 volumes:
-  db:
+  pgdata:

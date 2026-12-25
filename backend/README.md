@@ -1,6 +1,6 @@
 # Parkit: бэкенд
 
-Сервер на FastAPI и PostgreSQL. Получает от камеры состояние мест, ведёт стоянки
+Сервер на Go и PostgreSQL. Получает от камеры состояние мест, ведёт стоянки
 и тестовую оплату, рассылает изменения по WebSocket. Настоящей камеры пока нет,
 её заменяет имитация, которая шлёт данные через тот же `POST /ingest`.
 
@@ -45,7 +45,7 @@ docker compose attach camera
 Режим без камер на въезде, где водитель отмечается сам:
 
 ```bash
-docker compose exec backend python -m parkit.seed --entry-mode app   # обратно: plate
+docker compose exec backend parkit entry-mode app   # обратно: plate
 ```
 
 ## Работа оператора
@@ -70,7 +70,7 @@ docker compose exec backend python -m parkit.seed --entry-mode app   # обра�
 Новый оператор или новый пароль:
 
 ```bash
-docker compose exec backend python -m parkit.add_operator ИМЯ
+docker compose exec backend parkit add-operator ИМЯ
 ```
 
 ## Как подключается приложение
@@ -90,33 +90,38 @@ docker compose exec backend python -m parkit.add_operator ИМЯ
 
 ## Что внутри
 
-| Файл в `parkit/` | Что там |
+| Папка или файл | Что там |
 |---|---|
-| `rules.py` | Правила без базы: свежесть 30 с, счётчик, тариф |
-| `status.py` | Состояние мест, каждую секунду ищет устаревшие данные |
-| `sessions.py` | Стоянка: въезд, выезд, состояния |
-| `payments.py`, `provider.py`, `test_provider.py` | Оплата, подпись, страница тестового провайдера |
-| `ingest.py` | Приём данных от камер |
-| `driver_api.py`, `public_api.py` | Методы для приложения |
-| `operator_auth.py`, `operator_api.py` | Вход и действия оператора |
-| `realtime.py` | Рассылка по WebSocket |
-| `seed.py`, `simulator.py` | Пилотная парковка и имитация камеры |
+| `cmd/parkit` | Запуск сервера, камеры и команд администратора |
+| `internal/rules` | Правила без базы: свежесть 30 с, тариф, номера машин и телефонов |
+| `internal/store` | Подключение к базе, таблицы, пилотная парковка |
+| `internal/camera` | Имитация камеры |
+| `internal/api/server.go` | Список всех адресов |
+| `internal/api/status.go` | Состояние мест, каждую секунду ищет устаревшие данные |
+| `internal/api/sessions.go` | Стоянка: въезд, выезд, состояния |
+| `internal/api/payments.go` | Оплата, подпись, страница тестового провайдера |
+| `internal/api/ingest.go` | Приём данных от камер |
+| `internal/api/driver.go` | Вход и действия водителя |
+| `internal/api/operator_auth.go`, `operator.go` | Вход и действия оператора |
+| `internal/api/hub.go` | Рассылка по WebSocket |
+| `internal/api/openapi.json` | Описание API для `/docs`, правится вручную |
+
+Таблицы создаются из `internal/store/migrations` при запуске. Чтобы изменить базу,
+добавьте новый файл `0002_….sql`, старые не меняйте.
 
 ## Тесты
 
-Нужны Python 3.12+ и PostgreSQL. Тесты стирают базу `parkit_test`.
+Нужны Go 1.27+ и PostgreSQL. Тесты стирают базу `parkit_test`.
 
 ```bash
 docker run -d --name parkit-test-db -p 5432:5432 \
   -e POSTGRES_USER=parkit -e POSTGRES_PASSWORD=parkit -e POSTGRES_DB=parkit_test postgres:18-alpine
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e '.[dev]'
-pytest
+go test ./...
 ```
 
 ## Чего пока нет
 
-- Веб-панели оператора и роли администратора: схема мест и камеры задаются в `seed.py`.
+- Веб-панели оператора и роли администратора: схема мест и камеры задаются в `internal/store/seed.go`.
 - Настоящих SMS и платёжного провайдера.
 - Хранения всех наблюдений камеры (таблица `observation`): сохраняются последнее
   наблюдение и история изменений. Таблицы `area` тоже нет, в пилоте одна зона.
@@ -125,4 +130,4 @@ pytest
 Перед запуском на сервере задайте свои `POSTGRES_PASSWORD`, `PARKIT_DEVICE_TOKEN`
 и `PARKIT_WEBHOOK_SECRET`, а `PARKIT_DEMO_SMS_CODE` и
 `PARKIT_DEMO_OPERATOR_PASSWORD` сделайте пустыми: иначе по коду `1234` или паролю
-из этого файла войдёт кто угодно. Оператора создайте командой `add_operator`. Нужен также HTTPS.
+из этого файла войдёт кто угодно. Оператора создайте командой `parkit add-operator`. Нужен также HTTPS.
