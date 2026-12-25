@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import Closure, Parking, Space, SpaceState, StateHistory
+from .models import Closure, Correction, Parking, Space, SpaceState, StateHistory
 from .realtime import Hub
 from .rules import SpaceStatus, displayed_state, summarize
 from .schemas import SpaceStateOut, StatesOut
@@ -40,11 +40,32 @@ async def compute_states(db: AsyncSession, parking: Parking, now: datetime) -> S
         )
     }
 
+    corrections = {
+        correction.space_id: correction
+        for correction in await db.scalars(
+            select(Correction)
+            .join(Space, Space.id == Correction.space_id)
+            .where(
+                Space.parking_id == parking.id,
+                Correction.removed_at.is_(None),
+                Correction.expires_at > now,
+            )
+            .order_by(Correction.id)
+        )
+    }
+
     spaces = []
     for space_id, state in rows:
-        closure = closures.get(space_id)
+        closure, correction = closures.get(space_id), corrections.get(space_id)
+        if closure:
+            state_time = closure.opened_at
+        elif correction:
+            state_time = correction.created_at
+        else:
+            state_time = state.observed_at if state else None
         shown = displayed_state(
             closure_reason=closure.reason if closure else None,
+            corrected=SpaceStatus(correction.corrected_state) if correction else None,
             detected=SpaceStatus(state.detected) if state and state.detected else None,
             detected_reason=state.detected_reason if state else None,
             observed_at=state.observed_at if state else None,
@@ -57,7 +78,7 @@ async def compute_states(db: AsyncSession, parking: Parking, now: datetime) -> S
                 state=shown.status,
                 source=shown.source,
                 reason=shown.reason,
-                state_time=closure.opened_at if closure else state.observed_at if state else None,
+                state_time=state_time,
             )
         )
 
@@ -107,6 +128,15 @@ async def save_changes(db: AsyncSession, states: StatesOut) -> bool:
 
 def publish_states(hub: Hub, states: StatesOut) -> None:
     hub.publish(("parking", states.parking_id), states)
+
+
+async def refresh_states(db: AsyncSession, hub: Hub, parking: Parking, now: datetime) -> None:
+    """Commits an operator's change and shows it to drivers. The parking must be locked."""
+    await db.flush()
+    states = await compute_states(db, parking, now)
+    await save_changes(db, states)
+    await db.commit()
+    publish_states(hub, states)
 
 
 async def sweep(db: AsyncSession, hub: Hub, now: datetime) -> None:

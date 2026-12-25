@@ -103,11 +103,9 @@ async def handle_webhook(
     now = utcnow()
     payment.status = PaymentStatus(result.status)
     payment.confirmed_at = now
-    session.state = (
-        SessionState.PAID
-        if payment.status == PaymentStatus.SUCCEEDED
-        else SessionState.PAYMENT_FAILED
-    )
-    driver_id = session.driver_id
+    if payment.status == PaymentStatus.SUCCEEDED:
+        sessions.allow_exit(db, session, "paid", now)
+    else:
+        session.state = SessionState.PAYMENT_FAILED
     await db.commit()
-    await sessions.publish_session(db, hub, driver_id, now)
+    await sessions.publish_session(db, hub, session, now)

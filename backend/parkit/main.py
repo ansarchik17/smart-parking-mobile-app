@@ -8,7 +8,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from . import driver_api, ingest, payments, public_api, test_provider
+from . import (
+    driver_api,
+    ingest,
+    operator_api,
+    operator_auth,
+    payments,
+    public_api,
+    test_provider,
+)
 from .config import Settings
 from .deps import Db, utcnow
 from .realtime import Hub
@@ -49,7 +57,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
     )
-    for module in (public_api, driver_api, payments, ingest, test_provider):
+    for module in (
+        public_api,
+        driver_api,
+        payments,
+        operator_auth,
+        operator_api,
+        ingest,
+        test_provider,
+    ):
         app.include_router(module.router)
 
     @app.get("/health", include_in_schema=False)

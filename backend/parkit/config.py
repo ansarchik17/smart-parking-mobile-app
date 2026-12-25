@@ -13,3 +13,5 @@ class Settings(BaseSettings):
     # If set, every SMS code is this one. For demos only: with it, anyone can
     # sign in with any phone number.
     demo_sms_code: str | None = None
+    # If set, the seed creates the operator "operator" with this password.
+    demo_operator_password: str | None = None

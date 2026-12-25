@@ -1,12 +1,14 @@
 """Parking session state machine (architecture, section 7)."""
 
 from datetime import datetime, timedelta
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import (
     ACTIVE_STATES,
+    BarrierEvent,
     EntryMode,
     Parking,
     ParkingSession,
@@ -16,7 +18,13 @@ from .models import (
 )
 from .realtime import Hub
 from .rules import amount_for, duration_minutes
-from .schemas import SessionMessage, SessionOut
+from .schemas import (
+    BarrierMessage,
+    OperatorSessionOut,
+    OperatorSessionsMessage,
+    SessionMessage,
+    SessionOut,
+)
 
 # The exit camera can read the same car again while it is leaving.
 REPEATED_READ_WINDOW = timedelta(minutes=5)
@@ -75,14 +83,29 @@ async def open_session(
     return session
 
 
-def record_exit(session: ParkingSession, at: datetime) -> None:
+def allow_exit(
+    db: AsyncSession,
+    session: ParkingSession,
+    reason: Literal["paid", "operator"],
+    now: datetime,
+    user_id: int | None = None,
+) -> None:
+    """The only way to open the barrier. A real barrier would get its command here."""
+    session.state = SessionState.PAID
+    db.add(BarrierEvent(session_id=session.id, reason=reason, user_id=user_id, created_at=now))
+
+
+def record_exit(db: AsyncSession, session: ParkingSession, at: datetime) -> None:
     """The amount is calculated once, here. A free stay needs no payment."""
     session.exit_at = at
     session.duration_min = duration_minutes(session.entry_at, at)
     session.amount = amount_for(
         session.duration_min, session.tariff.price_per_hour, session.tariff.rounding_grace_min
     )
-    session.state = SessionState.AWAITING_PAYMENT if session.amount else SessionState.PAID
+    if session.amount:
+        session.state = SessionState.AWAITING_PAYMENT
+    else:
+        allow_exit(db, session, "paid", at)
 
 
 async def vehicle_entered(
@@ -91,7 +114,7 @@ async def vehicle_entered(
     """Returns the new session, or None if the car is already inside."""
     if plate is None:
         return await _needs_review(db, parking, plate=None, entry_at=at)
-    if await _find_active(db, plate):
+    if await find_active(db, plate):
         return None
     driver_id = await db.scalar(select(Vehicle.driver_id).where(Vehicle.plate == plate))
     return await open_session(
@@ -105,11 +128,11 @@ async def vehicle_at_exit(
     """Returns the changed session, or None if nothing changed."""
     if plate is None:
         return await _needs_review(db, parking, plate=None, exit_at=at)
-    active = await _find_active(db, plate)
+    active = await find_active(db, plate)
     if active and active.state != SessionState.OPEN:
         return None  # Still at the barrier, not paid yet.
     if active and active.entry_at <= at:
-        record_exit(active, at)
+        record_exit(db, active, at)
         return active
 
     last = await db.scalar(
@@ -130,7 +153,7 @@ async def vehicle_at_exit(
     return await _needs_review(db, parking, plate=plate, exit_at=at)
 
 
-async def _find_active(db: AsyncSession, plate: str) -> ParkingSession | None:
+async def find_active(db: AsyncSession, plate: str) -> ParkingSession | None:
     return await db.scalar(
         select(ParkingSession)
         .where(ParkingSession.plate == plate, ParkingSession.state.in_(ACTIVE_STATES))
@@ -166,7 +189,41 @@ async def session_message(db: AsyncSession, driver_id: int, now: datetime) -> Se
     return SessionMessage(server_time=now, session=SessionOut.of(session) if session else None)
 
 
-async def publish_session(db: AsyncSession, hub: Hub, driver_id: int | None, now: datetime) -> None:
-    """Call after commit, so that phones never see a change that was rolled back."""
+async def publish_to_driver(
+    db: AsyncSession, hub: Hub, driver_id: int | None, now: datetime
+) -> None:
     if driver_id is not None:
         hub.publish(("driver", driver_id), await session_message(db, driver_id, now))
+
+
+async def unfinished_sessions(
+    db: AsyncSession, parking_id: int, now: datetime
+) -> list[OperatorSessionOut]:
+    rows = await db.scalars(
+        select(ParkingSession)
+        .where(
+            ParkingSession.parking_id == parking_id,
+            ParkingSession.state.in_([*ACTIVE_STATES, SessionState.NEEDS_REVIEW]),
+        )
+        .order_by(ParkingSession.id.desc())
+    )
+    return [OperatorSessionOut.of(row, now) for row in rows]
+
+
+async def publish_session(
+    db: AsyncSession, hub: Hub, session: ParkingSession, now: datetime
+) -> None:
+    """Tells the driver and the operators about a changed session. Call it after
+    commit, so that nobody sees a change that was rolled back."""
+    await publish_to_driver(db, hub, session.driver_id, now)
+    topic = ("operators", session.parking_id)
+    if hub.has_subscribers(topic):
+        hub.publish(
+            topic,
+            OperatorSessionsMessage(
+                server_time=now, sessions=await unfinished_sessions(db, session.parking_id, now)
+            ),
+        )
+        # A session becomes Paid once, and that is when the barrier opens.
+        if session.state == SessionState.PAID:
+            hub.publish(topic, BarrierMessage(session_id=session.id, plate=session.plate))

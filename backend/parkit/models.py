@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -12,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -36,6 +38,8 @@ class PaymentStatus(StrEnum):
     PENDING = "pending"
     SUCCEEDED = "succeeded"
     DECLINED = "declined"
+    # The operator let the car out or closed the session without this payment.
+    CANCELLED = "cancelled"
 
 
 class Base(DeclarativeBase):
@@ -120,8 +124,27 @@ class Closure(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     space_id: Mapped[int] = mapped_column(ForeignKey("space.id"), index=True)
     reason: Mapped[str]
+    # None for a closure made by the seed.
+    opened_by: Mapped[int | None] = mapped_column(ForeignKey("user_account.id"))
     opened_at: Mapped[datetime]
+    closed_by: Mapped[int | None] = mapped_column(ForeignKey("user_account.id"))
     closed_at: Mapped[datetime | None]
+
+
+class Correction(Base):
+    """An operator's state that overrides the camera until it expires (FR-35)."""
+
+    __tablename__ = "correction"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    space_id: Mapped[int] = mapped_column(ForeignKey("space.id"), index=True)
+    detected_state: Mapped[str]
+    corrected_state: Mapped[str]
+    reason: Mapped[str]
+    created_by: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+    removed_at: Mapped[datetime | None]
 
 
 class Tariff(Base):
@@ -246,3 +269,61 @@ class Payment(Base):
     status: Mapped[str]
     created_at: Mapped[datetime]
     confirmed_at: Mapped[datetime | None]
+
+
+class BarrierEvent(Base):
+    """The simulated barrier opened for a session (FR-30)."""
+
+    __tablename__ = "barrier_event"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("parking_session.id"), index=True)
+    # "paid", also for a free stay, or "operator".
+    reason: Mapped[str]
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user_account.id"))
+    created_at: Mapped[datetime]
+
+
+class UserAccount(Base):
+    """A parking operator."""
+
+    __tablename__ = "user_account"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[str]
+    failed_attempts: Mapped[int] = mapped_column(default=0)
+    locked_until: Mapped[datetime | None]
+
+
+class UserParking(Base):
+    """Which parkings an operator may see and change (FR-31)."""
+
+    __tablename__ = "user_parking"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), primary_key=True)
+    parking_id: Mapped[int] = mapped_column(ForeignKey("parking.id"), primary_key=True)
+
+
+class UserToken(Base):
+    __tablename__ = "user_token"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    last_used_at: Mapped[datetime]
+
+
+class AuditLog(Base):
+    """Who did what, when and why. A database trigger forbids changes (FR-38)."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    parking_id: Mapped[int] = mapped_column(ForeignKey("parking.id"), index=True)
+    action: Mapped[str]
+    target: Mapped[str]
+    before: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    after: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    reason: Mapped[str | None]
+    created_at: Mapped[datetime]

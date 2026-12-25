@@ -33,15 +33,18 @@ class Displayed:
 def displayed_state(
     *,
     closure_reason: str | None,
+    corrected: SpaceStatus | None = None,
     detected: SpaceStatus | None,
     detected_reason: str | None,
     observed_at: datetime | None,
     now: datetime,
     limit: timedelta,
 ) -> Displayed:
-    """Precedence: closure, then a fresh detection, then unknown (AD-4)."""
+    """Precedence: closure, correction, fresh detection, unknown (AD-4)."""
     if closure_reason is not None:
         return Displayed(SpaceStatus.UNAVAILABLE, StateSource.OPERATOR, closure_reason)
+    if corrected is not None:
+        return Displayed(corrected, StateSource.OPERATOR)
     if detected is None or observed_at is None or now - observed_at > limit:
         return Displayed(SpaceStatus.UNKNOWN, StateSource.SYSTEM, "stale")
     return Displayed(detected, StateSource.CAMERA, detected_reason)

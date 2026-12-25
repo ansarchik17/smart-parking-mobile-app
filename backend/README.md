@@ -15,6 +15,7 @@ docker compose up --build
 
 - Описание API и кнопки для проверки: <http://localhost:8000/docs>
 - Код входа в демо всегда `1234`. SMS не отправляются.
+- Оператор в демо: логин `operator`, пароль `parkit-demo`.
 - С телефона в той же сети Wi-Fi: `http://<IP компьютера>:8000`.
 - Удалить все данные и начать заново: `docker compose down -v`.
 
@@ -47,6 +48,31 @@ docker compose attach camera
 docker compose exec backend python -m parkit.seed --entry-mode app   # обратно: plate
 ```
 
+## Работа оператора
+
+Веб-панели пока нет, поэтому действия оператора вызываются на странице `/docs`:
+выполните `POST /auth/login`, скопируйте `token`, нажмите Authorize и вставьте его.
+Через 15 минут без действий нужно войти снова.
+
+| Что сделать | Метод |
+|---|---|
+| Закрыть места или всю парковку, открыть обратно | `POST /closures`, `DELETE /closures/{id}` |
+| Исправить ошибку камеры на 15 минут | `POST /corrections`, `DELETE /corrections/{id}` |
+| Увидеть незаконченные стоянки, только спорные: `problems=true` | `GET /parkings/{id}/sessions` |
+| Ввести номер, выпустить или закрыть стоянку | `POST /sessions/{id}/resolve` |
+| Увидеть, для кого открылся шлагбаум | `GET /parkings/{id}/barrier` |
+| Поменять тариф для новых стоянок | `PUT /parkings/{id}/tariff` |
+| Посмотреть журнал и отчёт | `GET /audit`, `GET /reports/quality` |
+
+Каждое изменение попадает в журнал, база не даёт его править. Для показа на
+защите: `in ?` в имитации камеры создаёт спорную стоянку, её видно с `problems=true`.
+
+Новый оператор или новый пароль:
+
+```bash
+docker compose exec backend python -m parkit.add_operator ИМЯ
+```
+
 ## Как подключается приложение
 
 Адреса описаны в разделе 13 [архитектуры](../docs/06-architecture/architecture.md)
@@ -56,6 +82,7 @@ docker compose exec backend python -m parkit.seed --entry-mode app   # обра�
 | WebSocket | Что приходит |
 |---|---|
 | `/api/v1/parkings/{id}/live` | Все места и счётчик: сразу, при каждом сигнале камеры и при каждом изменении. То же тело, что у `GET …/states` |
+| `/api/v1/parkings/{id}/operator-live` | Для панели оператора: незаконченные стоянки и открытие шлагбаума. Первым сообщением отправьте `{"token": "…"}` |
 | `/api/v1/me/live` | Текущая стоянка водителя. Первым сообщением отправьте `{"token": "…"}` |
 
 Оплата: `POST /sessions/{id}/payments` возвращает `payment_url`. Приложение
@@ -71,6 +98,7 @@ docker compose exec backend python -m parkit.seed --entry-mode app   # обра�
 | `payments.py`, `provider.py`, `test_provider.py` | Оплата, подпись, страница тестового провайдера |
 | `ingest.py` | Приём данных от камер |
 | `driver_api.py`, `public_api.py` | Методы для приложения |
+| `operator_auth.py`, `operator_api.py` | Вход и действия оператора |
 | `realtime.py` | Рассылка по WebSocket |
 | `seed.py`, `simulator.py` | Пилотная парковка и имитация камеры |
 
@@ -88,13 +116,13 @@ pytest
 
 ## Чего пока нет
 
-- Методов для оператора: вход, закрытие мест, исправления, разбор спорных стоянок,
-  шлагбаум, журнал и отчёт. Место A5 закрыто заранее, чтобы показать это состояние.
+- Веб-панели оператора и роли администратора: схема мест и камеры задаются в `seed.py`.
 - Настоящих SMS и платёжного провайдера.
 - Хранения всех наблюдений камеры (таблица `observation`): сохраняются последнее
   наблюдение и история изменений. Таблицы `area` тоже нет, в пилоте одна зона.
 - Удаления номеров и телефонов через 90 дней (NFR-13).
 
 Перед запуском на сервере задайте свои `POSTGRES_PASSWORD`, `PARKIT_DEVICE_TOKEN`
-и `PARKIT_WEBHOOK_SECRET`, а `PARKIT_DEMO_SMS_CODE` сделайте пустым: иначе по коду
-`1234` войдёт кто угодно. Нужен также HTTPS.
+и `PARKIT_WEBHOOK_SECRET`, а `PARKIT_DEMO_SMS_CODE` и
+`PARKIT_DEMO_OPERATOR_PASSWORD` сделайте пустыми: иначе по коду `1234` или паролю
+из этого файла войдёт кто угодно. Оператора создайте командой `add_operator`. Нужен также HTTPS.
