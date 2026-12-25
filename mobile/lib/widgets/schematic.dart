@@ -173,11 +173,10 @@ class _SpaceTile extends StatelessWidget {
                 if (reason != null) InfoRow('Причина', Text(reason)),
                 InfoRow(
                   'Последние данные',
-                  Text(
-                    reading == null
-                        ? 'нет'
-                        : formatAge(app.now.difference(reading.stateTime)),
-                  ),
+                  Text(switch (reading?.stateTime) {
+                    null => 'нет',
+                    final time => formatAge(app.now.difference(time)),
+                  }),
                 ),
                 InfoRow(
                   'От въезда',

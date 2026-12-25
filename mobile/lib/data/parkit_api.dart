@@ -11,8 +11,7 @@ class ApiException implements Exception {
 }
 
 /// The driver part of the backend API. Paths refer to section 13.2 of
-/// docs/06-architecture/architecture.md. Replace [MockParkitApi] with an HTTP
-/// and WebSocket implementation of this class when the backend exists.
+/// docs/06-architecture/architecture.md.
 abstract class ParkitApi {
   /// Current backend time. Ages and the parking timer use it, so a wrong clock
   /// on the phone does not distort them.
@@ -24,7 +23,7 @@ abstract class ParkitApi {
   /// `GET /parkings/{id}/layout`
   Future<List<Space>> getLayout(int parkingId);
 
-  /// `GET /parkings/{id}/states`, then WebSocket `summary` and `space_state`.
+  /// `GET /parkings/{id}/states`, then WebSocket `/parkings/{id}/live`.
   Stream<StatesUpdate> watchStates(int parkingId);
 
   /// `POST /auth/sms`
@@ -36,9 +35,10 @@ abstract class ParkitApi {
   /// `POST /me/vehicles`
   Future<Driver> addVehicle(String plate);
 
+  /// `POST /auth/sign-out`, refused during a session.
   Future<void> signOut();
 
-  /// `GET /me/sessions/current`, then WebSocket `session`.
+  /// `GET /me/sessions/current`, then WebSocket `/me/live`.
   Stream<ParkingSession?> watchSession();
 
   /// `POST /sessions/check-in`, mode B only.
@@ -52,7 +52,7 @@ abstract class ParkitApi {
   /// arrives through [watchSession], after the provider's webhook.
   Future<PaymentAttempt> startPayment(int sessionId);
 
-  /// Past sessions (FR-26). The architecture has no endpoint for this yet.
+  /// `GET /me/sessions`, finished sessions, newest first (FR-26).
   Future<List<ParkingSession>> getHistory();
 
   void dispose();

@@ -59,18 +59,21 @@ class SpaceReading {
   });
 
   final SpaceStatus status;
-  final DateTime stateTime;
+
+  /// Null if the space has never been observed.
+  final DateTime? stateTime;
   final StateSource source;
 
-  /// Text entered by the operator for a closure.
+  /// For a closure, the text entered by the operator. For an unknown state it
+  /// may be a technical code, which is not shown.
   final String? reason;
 }
 
 class StatesUpdate {
   const StatesUpdate({required this.updatedAt, required this.readings});
 
-  /// Newest heartbeat from the edge device.
-  final DateTime updatedAt;
+  /// Newest heartbeat from the edge device. Null if there was none yet.
+  final DateTime? updatedAt;
   final Map<int, SpaceReading> readings;
 }
 
@@ -139,9 +142,13 @@ class PaymentAttempt {
     required this.id,
     required this.sessionId,
     required this.amount,
+    this.url,
   });
 
   final int id;
   final int sessionId;
   final int amount;
+
+  /// The provider's page. Null in the demo, which shows its own page.
+  final Uri? url;
 }

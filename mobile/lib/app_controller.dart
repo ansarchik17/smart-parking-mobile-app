@@ -129,6 +129,8 @@ class AppController extends ChangeNotifier {
   void openTab(AppTab value) {
     tab = value;
     notifyListeners();
+    // The entry mode is a site setting and may have changed.
+    if (value == AppTab.session) refreshParking().catchError((_) {});
   }
 
   void openStep(MapStep step) {

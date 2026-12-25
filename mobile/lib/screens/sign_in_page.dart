@@ -26,7 +26,7 @@ class _SignInPageState extends State<SignInPage> {
   final _phone = TextEditingController(text: '+7 ');
   final _code = TextEditingController();
   final _plate = TextEditingController();
-  final _focus = FocusNode();
+  final _focus = {for (final step in _Step.values) step: FocusNode()};
   bool _consent = false;
   bool _busy = false;
   String _sentTo = '';
@@ -43,7 +43,9 @@ class _SignInPageState extends State<SignInPage> {
     _phone.dispose();
     _code.dispose();
     _plate.dispose();
-    _focus.dispose();
+    for (final node in _focus.values) {
+      node.dispose();
+    }
     super.dispose();
   }
 
@@ -72,7 +74,13 @@ class _SignInPageState extends State<SignInPage> {
       }
     });
     if (!mounted) return;
-    if (done && _step == _Step.plate) {
+    // A returning driver already has a plate.
+    final finished = switch (_step!) {
+      _Step.phone => false,
+      _Step.code => app.driver?.plate != null,
+      _Step.plate => true,
+    };
+    if (done && finished) {
       Navigator.of(context).pop();
       return;
     }
@@ -83,7 +91,7 @@ class _SignInPageState extends State<SignInPage> {
     if (done) {
       // Move the keyboard to the field of the next step.
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _focus.requestFocus(),
+        (_) => _focus[_step]!.requestFocus(),
       );
     }
   }
@@ -115,7 +123,7 @@ class _SignInPageState extends State<SignInPage> {
               _Step.phone => TextField(
                 key: const ValueKey('phone'),
                 controller: _phone,
-                focusNode: _focus,
+                focusNode: _focus[_step],
                 autofocus: true,
                 keyboardType: TextInputType.phone,
                 style: body(18),
@@ -124,7 +132,7 @@ class _SignInPageState extends State<SignInPage> {
               _Step.code => TextField(
                 key: const ValueKey('code'),
                 controller: _code,
-                focusNode: _focus,
+                focusNode: _focus[_step],
                 autofocus: true,
                 keyboardType: TextInputType.number,
                 autofillHints: const [AutofillHints.oneTimeCode],
@@ -134,7 +142,7 @@ class _SignInPageState extends State<SignInPage> {
               _Step.plate => TextField(
                 key: const ValueKey('plate'),
                 controller: _plate,
-                focusNode: _focus,
+                focusNode: _focus[_step],
                 autofocus: true,
                 textCapitalization: TextCapitalization.characters,
                 style: body(18, weight: FontWeight.w600),
