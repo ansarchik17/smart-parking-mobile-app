@@ -47,6 +47,7 @@ class AppController extends ChangeNotifier {
   Timer? _ticker;
   StreamSubscription<StatesUpdate>? _statesSub;
   StreamSubscription<ParkingSession?>? _sessionSub;
+  Future<void>? _restoring;
 
   DateTime get now => api.now();
   DateTime? get updatedAt => _update?.updatedAt;
@@ -82,6 +83,7 @@ class AppController extends ChangeNotifier {
     loadFailed = false;
     if (demo != null) distanceToParkingM = 350;
     _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
+    _restoring ??= _restoreSignIn();
     try {
       await refreshParking();
       spaces = await api.getLayout(parking!.id);
@@ -192,6 +194,22 @@ class AppController extends ChangeNotifier {
   }
 
   // Account
+
+  /// Signs the driver in with the token from the last launch. The map does not
+  /// wait for it: it works without sign-in (FR-18).
+  Future<void> _restoreSignIn() async {
+    try {
+      final restored = await api.restoreSignIn();
+      // The driver may have signed in by hand in the meantime.
+      if (restored != null && driver == null) {
+        driver = restored;
+        notifyListeners();
+      }
+    } catch (_) {
+      // No network: "Повторить" or the next launch tries again.
+      _restoring = null;
+    }
+  }
 
   Future<void> verifySmsCode(String phone, String code) async {
     driver = await api.verifySmsCode(phone, code);

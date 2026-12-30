@@ -136,6 +136,10 @@ class MockParkitApi implements ParkitApi, DemoControls {
   Future<Driver> addVehicle(String plate) async =>
       _driver = Driver(phone: _requireDriver().phone, plate: plate);
 
+  /// Demo data lives in memory, so there is no sign-in to restore.
+  @override
+  Future<Driver?> restoreSignIn() async => null;
+
   @override
   Future<void> signOut() async {
     if (_hasActiveSession) {

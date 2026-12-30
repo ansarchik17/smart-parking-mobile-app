@@ -6,6 +6,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../models.dart';
 import 'parkit_api.dart';
+import 'token_store.dart';
 
 typedef _Json = Map<String, dynamic>;
 
@@ -14,6 +15,7 @@ class HttpParkitApi implements ParkitApi {
   /// [server] is an address like `http://192.168.1.10:8000`.
   HttpParkitApi(
     Uri server, {
+    required this.tokens,
     this.retryDelay = const Duration(seconds: 2),
     this.silenceLimit = const Duration(seconds: 20),
   }) : _base = server.replace(
@@ -23,6 +25,9 @@ class HttpParkitApi implements ParkitApi {
   static const _timeout = Duration(seconds: 10);
 
   final Uri _base;
+
+  /// Where the sign-in is kept between launches.
+  final TokenStore tokens;
 
   /// Pause before a lost live connection is opened again.
   final Duration retryDelay;
@@ -76,6 +81,7 @@ class HttpParkitApi implements ParkitApi {
     }
     throw ApiException(
       _errorText(text) ?? 'Ошибка на сервере. Попробуйте ещё раз.',
+      status: response.statusCode,
     );
   }
 
@@ -184,15 +190,53 @@ class HttpParkitApi implements ParkitApi {
     // The sign-in page does not let the driver continue without consent.
     final body = {'phone': phone, 'code': code, 'consent': true};
     final result = await _send('POST', '/auth/sms/verify', body) as _Json;
-    _token = result['token'] as String;
+    final token = result['token'] as String;
+    await _useToken(token);
+    try {
+      await tokens.write(token);
+    } catch (_) {
+      // The storage is broken: the driver will have to sign in next time.
+    }
+    return _driver(result['driver'] as _Json);
+  }
+
+  @override
+  Future<Driver?> restoreSignIn() async {
+    final String? saved;
+    try {
+      saved = await tokens.read();
+    } catch (_) {
+      // For example, Android restored the data from a backup of another phone.
+      return null;
+    }
+    if (saved == null) return null;
+    _token = saved;
+    final _Json me;
+    try {
+      me = await _send('GET', '/me') as _Json;
+    } catch (error) {
+      _token = null;
+      if (error is ApiException && error.status == 401) {
+        await tokens.delete().catchError((_) {});
+        return null;
+      }
+      // Without network the token stays saved for the next launch.
+      rethrow;
+    }
+    await _useToken(saved);
+    return _driver(me);
+  }
+
+  /// Sends the token with requests and listens to the driver's session.
+  Future<void> _useToken(String token) async {
+    _token = token;
     await _sessionFeed?.cancel();
-    _sessionFeed = _live('/me/live', hello: {'token': _token}).listen(
+    _sessionFeed = _live('/me/live', hello: {'token': token}).listen(
       (message) => _setSession(switch (message['session']) {
         final _Json json => _parseSession(json),
         _ => null,
       }),
     );
-    return _driver(result['driver'] as _Json);
   }
 
   @override
@@ -203,6 +247,7 @@ class HttpParkitApi implements ParkitApi {
   Future<void> signOut() async {
     await _send('POST', '/auth/sign-out');
     _token = null;
+    await tokens.delete().catchError((_) {});
     await _sessionFeed?.cancel();
     _sessionFeed = null;
     _setSession(null);

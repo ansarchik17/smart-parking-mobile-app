@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkit/data/http_parkit_api.dart';
 import 'package:parkit/data/parkit_api.dart';
+import 'package:parkit/data/token_store.dart';
 import 'package:parkit/models.dart';
 
 /// A small local server that answers like the backend.
@@ -84,6 +85,12 @@ class _Server {
         },
       ),
       '/auth/sms/verify' => (400, {'detail': 'Неверный код.'}),
+      '/me' when auth == 'Bearer t1' => (
+        200,
+        {'phone': '+77011234567', 'plate': '777ABA01'},
+      ),
+      '/me' => (401, {'detail': 'Сначала войдите по номеру.'}),
+      '/auth/sign-out' => (204, null),
       '/me/vehicles' => (
         422,
         {
@@ -112,19 +119,21 @@ class _Server {
     };
     request.response
       ..statusCode = status
-      ..headers.contentType = ContentType.json
-      ..write(jsonEncode(reply));
+      ..headers.contentType = ContentType.json;
+    if (reply != null) request.response.write(jsonEncode(reply));
     await request.response.close();
   }
 }
 
 void main() {
   late _Server server;
+  late MemoryTokenStore tokens;
   late HttpParkitApi api;
 
   setUp(() async {
     server = _Server(await HttpServer.bind('127.0.0.1', 0));
-    api = HttpParkitApi(server.uri);
+    tokens = MemoryTokenStore();
+    api = HttpParkitApi(server.uri, tokens: tokens);
   });
 
   tearDown(() async {
@@ -161,6 +170,7 @@ void main() {
     api.dispose();
     api = HttpParkitApi(
       server.uri,
+      tokens: tokens,
       retryDelay: const Duration(milliseconds: 20),
       silenceLimit: const Duration(milliseconds: 300),
     );
@@ -205,6 +215,41 @@ void main() {
     expect(server.requests.last, contains('Bearer t1'));
     // The stay without an amount cannot be shown and is left out.
     expect((await api.getHistory()).single.state, SessionState.paid);
+  });
+
+  test('sign-in is kept between launches until sign-out', () async {
+    await signIn();
+    expect(tokens.token, 't1');
+    // The app is closed and opened again.
+    api.dispose();
+    api = HttpParkitApi(server.uri, tokens: tokens);
+    expect((await api.restoreSignIn())?.plate, '777ABA01');
+    expect(server.requests.last, startsWith('GET /me Bearer t1'));
+
+    await api.signOut();
+    expect(tokens.token, null);
+    expect(await api.restoreSignIn(), null);
+  });
+
+  test('a token that the server no longer accepts is forgotten', () async {
+    tokens.token = 'old';
+    expect(await api.restoreSignIn(), null);
+    expect(server.requests.single, startsWith('GET /me Bearer old'));
+    expect(tokens.token, null);
+  });
+
+  test('without network the token stays for the next launch', () async {
+    tokens.token = 't1';
+    final offline = HttpParkitApi(
+      Uri.parse('http://127.0.0.1:1'),
+      tokens: tokens,
+    );
+    addTearDown(offline.dispose);
+    await expectLater(
+      offline.restoreSignIn(),
+      throwsA(isNot(isA<ApiException>())),
+    );
+    expect(tokens.token, 't1');
   });
 
   test('driver sees the text of the server, but not technical errors', () {
