@@ -2,9 +2,12 @@ import '../models.dart';
 
 /// A failure whose [message] can be shown to the driver.
 class ApiException implements Exception {
-  const ApiException(this.message);
+  const ApiException(this.message, {this.status});
 
   final String message;
+
+  /// The HTTP status, if the server answered.
+  final int? status;
 
   @override
   String toString() => message;
@@ -34,6 +37,10 @@ abstract class ParkitApi {
 
   /// `POST /me/vehicles`
   Future<Driver> addVehicle(String plate);
+
+  /// `GET /me` with the token saved at the last sign-in. Null if nothing is
+  /// saved or the server no longer accepts it.
+  Future<Driver?> restoreSignIn();
 
   /// `POST /auth/sign-out`, refused during a session.
   Future<void> signOut();

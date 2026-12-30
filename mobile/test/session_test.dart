@@ -7,6 +7,13 @@ import 'package:parkit/models.dart';
 
 const _phone = '+77011234567';
 
+/// A phone that kept the sign-in from the last launch.
+class _SignedInBefore extends MockParkitApi {
+  @override
+  Future<Driver?> restoreSignIn() async =>
+      const Driver(phone: _phone, plate: '777ABA01');
+}
+
 void main() {
   late MockParkitApi api;
   late AppController app;
@@ -37,6 +44,16 @@ void main() {
     async.flushMicrotasks();
     return attempt;
   }
+
+  test('the driver from the last launch is signed in at start', () {
+    fakeAsync((async) {
+      final app = AppController(_SignedInBefore())..start();
+      async.flushMicrotasks();
+      expect(app.driver?.plate, '777ABA01');
+      app.dispose();
+      async.flushMicrotasks();
+    });
+  });
 
   test('without updates everything is unknown after 30 seconds', () {
     run((async) {
