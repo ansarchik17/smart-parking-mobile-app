@@ -77,6 +77,20 @@ class _Server {
     final auth = request.headers.value('authorization');
     requests.add('${request.method} $path $auth $body');
     final (status, reply) = switch (path) {
+      '/parkings' => (
+        200,
+        [
+          {
+            'id': 1,
+            'name': 'Пилотная парковка',
+            'lat': 51.1283,
+            'lon': 71,
+            'entry_mode': 'app',
+            'freshness_limit_s': 30,
+            'tariff': _tariff,
+          },
+        ],
+      ),
       '/auth/sms/verify' when body.contains('"1234"') => (
         200,
         {
@@ -215,6 +229,13 @@ void main() {
     expect(server.requests.last, contains('Bearer t1'));
     // The stay without an amount cannot be shown and is left out.
     expect((await api.getHistory()).single.state, SessionState.paid);
+  });
+
+  test('a parking is read with its place on the map', () async {
+    final parking = (await api.getParkings()).single;
+    expect(parking.location.lat, 51.1283);
+    expect(parking.location.lon, 71.0, reason: 'a whole number is fine too');
+    expect(parking.entryMode, EntryMode.app);
   });
 
   test('sign-in is kept between launches until sign-out', () async {

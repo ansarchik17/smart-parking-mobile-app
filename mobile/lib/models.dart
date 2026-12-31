@@ -16,10 +16,19 @@ class Tariff {
   final int graceMinutes;
 }
 
+/// A point on the Earth, in degrees.
+class GeoPoint {
+  const GeoPoint(this.lat, this.lon);
+
+  final double lat;
+  final double lon;
+}
+
 class Parking {
   const Parking({
     required this.id,
     required this.name,
+    required this.location,
     required this.entryMode,
     required this.tariff,
     this.freshnessLimit = const Duration(seconds: 30),
@@ -27,6 +36,9 @@ class Parking {
 
   final int id;
   final String name;
+
+  /// The point of the parking on the map. Distances are measured to it.
+  final GeoPoint location;
   final EntryMode entryMode;
   final Tariff tariff;
   final Duration freshnessLimit;

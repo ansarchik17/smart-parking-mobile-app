@@ -1,19 +1,27 @@
 import 'dart:async';
+import 'dart:math';
 
 import '../models.dart';
 import '../parking_rules.dart';
+import 'location.dart';
 import 'parkit_api.dart';
 
-/// In-memory backend with one parking of 20 spaces. Data is lost on restart.
-class MockParkitApi implements ParkitApi, DemoControls {
+/// In-memory backend with one parking of 20 spaces, and a phone that is
+/// [startDistanceM] from it. Data is lost on restart.
+class MockParkitApi implements ParkitApi, DemoControls, LocationSource {
   MockParkitApi({DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
     _heartbeat = Timer.periodic(observationInterval, (_) => _observe());
     _observe();
+    placeDriver(startDistanceM);
   }
 
   static const observationInterval = Duration(seconds: 5);
+  static const startDistanceM = 350.0;
   static const _parkingId = 1;
   static const _tariff = Tariff(pricePerHour: 500, graceMinutes: 15);
+
+  /// The same place as in the backend's seed data.
+  static const _location = GeoPoint(51.1283, 71.4305);
 
   final DateTime Function() _clock;
   Duration _clockOffset = Duration.zero;
@@ -102,6 +110,7 @@ class MockParkitApi implements ParkitApi, DemoControls {
     Parking(
       id: _parkingId,
       name: 'Пилотная парковка',
+      location: _location,
       entryMode: _entryMode,
       tariff: _tariff,
     ),
@@ -263,7 +272,38 @@ class MockParkitApi implements ParkitApi, DemoControls {
     _setSession(result);
   }
 
+  // Phone location: always allowed in the demo.
+
+  final _fixes = StreamController<LocationFix>.broadcast();
+  late LocationFix _fix;
+
+  @override
+  Future<LocationAccess> check() async => LocationAccess.granted;
+
+  @override
+  Future<LocationAccess> request() async => LocationAccess.granted;
+
+  @override
+  Stream<LocationFix> watch() async* {
+    yield _fix;
+    yield* _fixes.stream;
+  }
+
+  @override
+  Future<void> openSettings(LocationAccess access) async {}
+
   // Demo
+
+  @override
+  void placeDriver(double distanceM) {
+    // Due north: along a meridian the distance is the latitude difference.
+    final degrees = distanceM / earthRadiusM * 180 / pi;
+    _fix = LocationFix(
+      GeoPoint(_location.lat + degrees, _location.lon),
+      accuracyM: 10,
+    );
+    _fixes.add(_fix);
+  }
 
   @override
   String get smsCode => '1234';
@@ -327,5 +367,6 @@ class MockParkitApi implements ParkitApi, DemoControls {
     _heartbeat.cancel();
     _states.close();
     _sessions.close();
+    _fixes.close();
   }
 }

@@ -87,6 +87,28 @@ void main() {
     expect(nearest({for (final s in spaces) s.id: SpaceStatus.unknown}), null);
   });
 
+  test('distance to the parking and the check-in radius', () {
+    const parking = GeoPoint(51.1283, 71.4305);
+    // 0.001 degree is about 111 m along a meridian, less along a parallel.
+    expect(
+      distanceM(parking, const GeoPoint(51.1293, 71.4305)),
+      closeTo(111.19, 0.01),
+    );
+    expect(
+      distanceM(parking, const GeoPoint(51.1283, 71.4315)),
+      closeTo(69.78, 0.02),
+    );
+    expect(closeEnoughToCheckIn(200, 10), true);
+    expect(closeEnoughToCheckIn(201, 10), false);
+    expect(closeEnoughToCheckIn(50, 500), false, reason: 'too rough');
+  });
+
+  test('distances are short in meters and long in kilometers', () {
+    expect(formatDistance(350.4), '350\u00A0м');
+    expect(formatDistance(1234), '1,2\u00A0км');
+    expect(formatDistance(15400), '15\u00A0км');
+  });
+
   test('plates and phones are normalized', () {
     expect(normalizePlate('777 aba 01'), '777ABA01');
     expect(normalizePlate('777 АВА 01'), '777ABA01'); // Cyrillic letters

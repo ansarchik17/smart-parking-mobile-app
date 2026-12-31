@@ -65,10 +65,13 @@ abstract class ParkitApi {
   void dispose();
 }
 
-/// Events that cameras, the operator and the payment provider cause in real
-/// life. Only the mock implements it; with a real backend the demo buttons are
-/// not shown.
+/// Events that cameras, the operator, the payment provider and the phone's GPS
+/// cause in real life. Only the mock implements it; with a real backend the
+/// demo buttons are not shown.
 abstract class DemoControls {
+  /// Moves the phone this far from the parking.
+  void placeDriver(double distanceM);
+
   bool get cameraOffline;
   set cameraOffline(bool value);
 

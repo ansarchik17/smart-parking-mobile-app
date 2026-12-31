@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'data/location.dart';
 import 'data/parkit_api.dart';
 import 'models.dart';
 import 'parking_rules.dart';
@@ -12,10 +13,11 @@ enum MapStep { map, lot, route }
 
 /// App state shared by all screens.
 class AppController extends ChangeNotifier {
-  AppController(this.api)
+  AppController(this.api, {required this.location})
     : demo = api is DemoControls ? api as DemoControls : null;
 
   final ParkitApi api;
+  final LocationSource location;
 
   /// Null when the app works with a real backend.
   final DemoControls? demo;
@@ -40,13 +42,14 @@ class AppController extends ChangeNotifier {
   Space? target;
   String? routeNotice;
 
-  /// Distance to the parking, or null if it is not known. There is no location
-  /// service yet, so only the demo sets it.
-  double? distanceToParkingM;
+  /// Null until it is checked at start.
+  LocationAccess? locationAccess;
+  LocationFix? _fix;
 
   Timer? _ticker;
   StreamSubscription<StatesUpdate>? _statesSub;
   StreamSubscription<ParkingSession?>? _sessionSub;
+  StreamSubscription<LocationFix>? _locationSub;
   Future<void>? _restoring;
 
   DateTime get now => api.now();
@@ -74,16 +77,27 @@ class AppController extends ChangeNotifier {
   ParkingSession? get session =>
       _session?.id == _dismissedSessionId ? null : _session;
 
+  /// Distance to the parking, or null if it is not known.
+  double? get distanceToParkingM {
+    final fix = _fix, p = parking;
+    return fix == null || p == null ? null : distanceM(fix.point, p.location);
+  }
+
+  /// Error of the last position in meters, or null without a position.
+  double? get locationAccuracyM => _fix?.accuracyM;
+
+  /// FR-19: the button "Я въехал" works only near the parking.
   bool get canCheckIn {
     final distance = distanceToParkingM;
-    return distance != null && distance <= checkInRadiusM;
+    return distance != null && closeEnoughToCheckIn(distance, _fix!.accuracyM);
   }
 
   Future<void> start() async {
     loadFailed = false;
-    if (demo != null) distanceToParkingM = 350;
     _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
     _restoring ??= _restoreSignIn();
+    // Without location the map works; check-in explains what is missing.
+    unawaited(followLocation().catchError((_) {}));
     try {
       await refreshParking();
       spaces = await api.getLayout(parking!.id);
@@ -184,13 +198,54 @@ class AppController extends ChangeNotifier {
     target = null;
     routeNotice = null;
     tab = AppTab.session;
-    if (demo != null) {
-      distanceToParkingM = 0;
+    if (demo case final demo?) {
+      demo.placeDriver(0);
       if (parking?.entryMode == EntryMode.plate && driver?.plate != null) {
-        demo!.entryCameraReadsPlate();
+        demo.entryCameraReadsPlate();
       }
     }
     notifyListeners();
+  }
+
+  // Location
+
+  /// Follows the phone's position if the driver allows it. With [ask] the
+  /// system question is shown: the app asks only when the driver wants to
+  /// check in, and checks quietly at start and on return to the app.
+  Future<void> followLocation({bool ask = false}) async {
+    final access = ask ? await location.request() : await location.check();
+    locationAccess = access;
+    if (access == LocationAccess.granted) {
+      _locationSub ??= location.watch().listen((fix) {
+        _fix = fix;
+        notifyListeners();
+      }, onError: (Object _) => _onLocationLost());
+    } else {
+      _stopLocation();
+    }
+    notifyListeners();
+  }
+
+  Future<void> openLocationSettings() =>
+      location.openSettings(locationAccess ?? LocationAccess.denied);
+
+  /// Usually location was turned off while the app was open. It is followed
+  /// again when the driver comes back to the app.
+  Future<void> _onLocationLost() async {
+    _stopLocation();
+    try {
+      locationAccess = await location.check();
+    } catch (_) {
+      locationAccess = null;
+    }
+    notifyListeners();
+  }
+
+  /// Forgets the position: without access it is not known any more.
+  void _stopLocation() {
+    unawaited(_locationSub?.cancel());
+    _locationSub = null;
+    _fix = null;
   }
 
   // Account
@@ -243,7 +298,7 @@ class AppController extends ChangeNotifier {
   void finishSession() {
     _dismissedSessionId = _session?.id;
     parkedLabel = null;
-    if (demo != null) distanceToParkingM = 350;
+    demo?.placeDriver(350); // The driver drives away.
     openStep(MapStep.map);
   }
 
@@ -252,6 +307,7 @@ class AppController extends ChangeNotifier {
     _ticker?.cancel();
     _statesSub?.cancel();
     _sessionSub?.cancel();
+    _locationSub?.cancel();
     api.dispose();
     super.dispose();
   }
