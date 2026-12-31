@@ -180,7 +180,7 @@ class _SummaryCard extends StatelessWidget {
                     ),
                     Text(
                       [
-                        if (distance != null) '${distance.round()} м',
+                        if (distance != null) formatDistance(distance),
                         '${formatMoney(parking.tariff.pricePerHour)} в час',
                       ].join(', '),
                       style: body(13, color: C.muted),

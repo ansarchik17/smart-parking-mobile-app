@@ -144,6 +144,10 @@ class HttpParkitApi implements ParkitApi {
       Parking(
         id: p['id'] as int,
         name: p['name'] as String,
+        location: GeoPoint(
+          (p['lat'] as num).toDouble(),
+          (p['lon'] as num).toDouble(),
+        ),
         entryMode: EntryMode.values.byName(p['entry_mode'] as String),
         tariff: _tariff(p['tariff'] as _Json),
         freshnessLimit: Duration(seconds: p['freshness_limit_s'] as int),

@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Check-in is allowed within 200 m of the parking (FR-19). Both are
+         asked together: since Android 12 the driver may allow only coarse. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <!-- No auto backup: the sign-in token is encrypted with a key that stays on
          this phone, so a copy restored on another phone cannot be read. -->
     <application

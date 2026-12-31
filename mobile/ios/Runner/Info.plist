@@ -68,5 +68,7 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Чтобы подключиться к серверу Parkit в вашей сети Wi-Fi.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Чтобы отметить въезд, когда вы у парковки, и показать расстояние до неё. Местоположение не отправляется на сервер.</string>
 </dict>
 </plist>

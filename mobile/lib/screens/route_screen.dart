@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
+import '../format.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/schematic.dart';
@@ -96,7 +97,7 @@ class RouteScreen extends StatelessWidget {
                   1,
                   distance == null
                       ? 'До въезда на парковку'
-                      : 'До въезда на парковку, ${distance.round()} м',
+                      : 'До въезда на парковку, ${formatDistance(distance)}',
                 ),
                 _Step(
                   2,

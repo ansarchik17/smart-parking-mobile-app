@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:parkit/app.dart';
 import 'package:parkit/app_controller.dart';
 import 'package:parkit/data/mock_parkit_api.dart';
+import 'package:parkit/models.dart';
 
 void main() {
   // The default test font has square glyphs, so layout checks need real fonts.
@@ -15,9 +16,10 @@ void main() {
     }
   });
 
-  Future<MockParkitApi> open(
+  Future<(MockParkitApi, AppController)> open(
     WidgetTester tester, {
     double textScale = 1,
+    EntryMode entryMode = EntryMode.plate,
   }) async {
     // The smallest supported screen (NFR-09).
     tester.view
@@ -26,10 +28,12 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final api = MockParkitApi(clock: tester.binding.clock.now);
-    await tester.pumpWidget(ParkitApp(controller: AppController(api)));
+    final api = MockParkitApi(clock: tester.binding.clock.now)
+      ..entryMode = entryMode;
+    final app = AppController(api, location: api);
+    await tester.pumpWidget(ParkitApp(controller: app));
     await tester.pump();
-    return api;
+    return (api, app);
   }
 
   Future<void> settle(WidgetTester tester) async {
@@ -106,8 +110,32 @@ void main() {
     });
   }
 
+  testWidgets('check-in in the app waits until the driver is near', (
+    tester,
+  ) async {
+    final (api, app) = await open(
+      tester,
+      textScale: 1.3,
+      entryMode: EntryMode.app,
+    );
+    await api.requestSmsCode('+77011234567');
+    await app.verifySmsCode('+77011234567', api.smsCode);
+    await app.addVehicle('777ABA01');
+    await tester.tap(find.byKey(const ValueKey('tab-session')));
+    await settle(tester);
+    expect(find.textContaining('Сейчас до неё 350'), findsOneWidget);
+    final button = find.widgetWithText(FilledButton, 'Я въехал');
+    expect(tester.widget<FilledButton>(button).onPressed, null);
+
+    api.placeDriver(120);
+    await settle(tester);
+    await tapText(tester, 'Я въехал');
+    expect(find.byKey(const ValueKey('timer')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no route is offered without fresh free spaces', (tester) async {
-    final api = await open(tester);
+    final (api, _) = await open(tester);
     api.cameraOffline = true;
     await settle(tester);
     expect(find.text('Неизвестно'), findsOneWidget);

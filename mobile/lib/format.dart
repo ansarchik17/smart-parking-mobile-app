@@ -43,6 +43,16 @@ String formatAge(Duration d) {
   return '${s ~/ 3600} ч назад';
 }
 
+/// `350 м`, `1,2 км`, `15 км`.
+String formatDistance(double meters) {
+  if (meters < 999.5) return '${meters.round()}\u00A0м';
+  final km = meters / 1000;
+  final text = km < 9.95
+      ? km.toStringAsFixed(1).replaceFirst('.', ',')
+      : km.round().toString();
+  return '$text\u00A0км';
+}
+
 /// `777ABA01` becomes `777 ABA 01`.
 String formatPlate(String plate) => plate.length < 7
     ? plate

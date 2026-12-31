@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'models.dart';
 
 /// Pure rules from the requirements. No Flutter code, so they are easy to test.
@@ -56,6 +58,24 @@ int amountFor(Duration duration, Tariff tariff) =>
 
 /// Check-in from the app is allowed only this close to the parking (FR-19).
 const checkInRadiusM = 200.0;
+
+const earthRadiusM = 6371000.0;
+
+/// Distance along the Earth's surface in meters (haversine formula).
+double distanceM(GeoPoint a, GeoPoint b) {
+  double rad(double degrees) => degrees * pi / 180;
+  final dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  final h =
+      pow(sin(dLat / 2), 2) +
+      cos(rad(a.lat)) * cos(rad(b.lat)) * pow(sin(dLon / 2), 2);
+  return 2 * earthRadiusM * asin(sqrt(h));
+}
+
+/// Whether a position with error up to [accuracyM] shows the driver close
+/// enough to check in. A rough position, for example from cell towers only,
+/// cannot tell 200 m from 2 km, so it does not count.
+bool closeEnoughToCheckIn(double distanceM, double accuracyM) =>
+    distanceM <= checkInRadiusM && accuracyM <= checkInRadiusM;
 
 const _cyrillicLookalikes = {
   'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E', 'Н': 'H', 'К': 'K', //

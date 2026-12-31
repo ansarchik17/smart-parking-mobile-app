@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
+import '../data/location.dart';
 import '../format.dart';
 import '../models.dart';
 import '../parking_rules.dart';
@@ -74,23 +75,7 @@ class SessionScreen extends StatelessWidget {
               'стоянки и сумма по тарифу.',
         )
       else
-        _textCard(
-          'Отметьте въезд',
-          app.canCheckIn
-              ? 'На этой парковке номер не считывается камерой. Отметка '
-                    'нужна, чтобы посчитать время стоянки.'
-              : app.distanceToParkingM == null
-              ? 'Приложение пока не знает, где вы, поэтому отметить въезд '
-                    'нельзя.'
-              : 'Кнопка заработает, когда вы будете не дальше 200 м от '
-                    'парковки.',
-          action: PrimaryButton(
-            label: 'Я въехал',
-            onPressed: app.canCheckIn
-                ? () => runAction(context, app.checkIn)
-                : null,
-          ),
-        ),
+        _checkInCard(context, app),
       _gap,
       if (app.demo case final demo? when app.driver?.plate != null) ...[
         if (byCamera)
@@ -105,6 +90,58 @@ class SessionScreen extends StatelessWidget {
         onPressed: () => app.openStep(MapStep.map),
       ),
     ];
+  }
+
+  /// Mode B. The button works only within 200 m of the parking (FR-19), so the
+  /// card says what is missing for that.
+  static Widget _checkInCard(BuildContext context, AppController app) {
+    final settings = PrimaryButton(
+      label: 'Открыть настройки',
+      onPressed: app.openLocationSettings,
+    );
+    final checkIn = PrimaryButton(
+      label: 'Я въехал',
+      onPressed: app.canCheckIn ? () => runAction(context, app.checkIn) : null,
+    );
+    final distance = app.distanceToParkingM;
+    final accuracy = app.locationAccuracyM;
+    final (text, action) = switch (app.locationAccess) {
+      LocationAccess.serviceOff => (
+        'Геолокация на телефоне выключена. Включите её, чтобы приложение '
+            'увидело, что вы у парковки.',
+        settings,
+      ),
+      LocationAccess.deniedForever => (
+        'Доступ к местоположению запрещён. Разрешите его для Parkit в '
+            'настройках телефона.',
+        settings,
+      ),
+      null || LocationAccess.denied => (
+        'Отметить въезд можно не дальше 200 м от парковки. Чтобы это '
+            'проверить, нужно ваше местоположение. Оно остаётся на '
+            'телефоне и не отправляется на сервер.',
+        PrimaryButton(
+          label: 'Разрешить геолокацию',
+          onPressed: () =>
+              runAction(context, () => app.followLocation(ask: true)),
+        ),
+      ),
+      LocationAccess.granted => (
+        distance == null || accuracy == null
+            ? 'Определяем, где вы…'
+            : app.canCheckIn
+            ? 'На этой парковке номер не считывается камерой. Отметка '
+                  'нужна, чтобы посчитать время стоянки.'
+            : accuracy > checkInRadiusM
+            ? 'Местоположение пока неточное, ±${formatDistance(accuracy)}. '
+                  'Подождите немного. Если вы разрешили только примерное '
+                  'местоположение, разрешите точное в настройках.'
+            : 'Кнопка заработает, когда вы будете не дальше 200 м от '
+                  'парковки. Сейчас до неё ${formatDistance(distance)}.',
+        checkIn,
+      ),
+    };
+    return _textCard('Отметьте въезд', text, action: action);
   }
 
   List<Widget> _open(

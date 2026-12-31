@@ -19,15 +19,25 @@ class ParkitApp extends StatefulWidget {
   State<ParkitApp> createState() => _ParkitAppState();
 }
 
-class _ParkitAppState extends State<ParkitApp> {
+class _ParkitAppState extends State<ParkitApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.controller.start();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The driver may come back from the phone's settings with location on.
+    if (state == AppLifecycleState.resumed) {
+      widget.controller.followLocation().catchError((_) {});
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.dispose();
     super.dispose();
   }
