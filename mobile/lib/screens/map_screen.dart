@@ -10,7 +10,9 @@ import '../widgets/schematic.dart';
 import 'demo_sheet.dart';
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, required this.map});
+
+  final CityMapBuilder map;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -29,7 +31,7 @@ class _MapScreenState extends State<MapScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CityMap(
+              widget.map(
                 showGas: _gas,
                 showChargers: _chargers,
                 onParkingTap: () => app.openStep(MapStep.lot),
@@ -38,52 +40,32 @@ class _MapScreenState extends State<MapScreen> {
                 left: 12,
                 right: 12,
                 top: 12,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _LayerChip(
-                          label: 'АЗС',
-                          icon: Icons.local_gas_station_rounded,
-                          color: C.gas,
-                          on: _gas,
-                          onTap: () => setState(() => _gas = !_gas),
-                        ),
-                        _LayerChip(
-                          label: 'Зарядки',
-                          icon: Icons.bolt_rounded,
-                          color: C.ev,
-                          on: _chargers,
-                          onTap: () => setState(() => _chargers = !_chargers),
-                        ),
-                        if (app.demo != null)
-                          _LayerChip(
-                            label: 'Демо',
-                            icon: Icons.tune_rounded,
-                            color: C.accentLight,
-                            on: false,
-                            onTap: () => showDemoSheet(context),
-                          ),
-                      ],
+                    _LayerChip(
+                      label: 'АЗС',
+                      icon: Icons.local_gas_station_rounded,
+                      color: C.gas,
+                      on: _gas,
+                      onTap: () => setState(() => _gas = !_gas),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: C.bg.withValues(alpha: .8),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'Здесь будет карта 2ГИС',
-                        style: body(11, color: C.muted),
-                      ),
+                    _LayerChip(
+                      label: 'Зарядки',
+                      icon: Icons.bolt_rounded,
+                      color: C.ev,
+                      on: _chargers,
+                      onTap: () => setState(() => _chargers = !_chargers),
                     ),
+                    if (app.demo != null)
+                      _LayerChip(
+                        label: 'Демо',
+                        icon: Icons.tune_rounded,
+                        color: C.accentLight,
+                        on: false,
+                        onTap: () => showDemoSheet(context),
+                      ),
                   ],
                 ),
               ),

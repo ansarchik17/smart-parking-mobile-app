@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# 2GIS SDK access key: personal, never commit it (see assets/dgis/README.md).
+/assets/dgis/dgissdk.key

@@ -7,13 +7,21 @@ import 'screens/profile_screen.dart';
 import 'screens/route_screen.dart';
 import 'screens/session_screen.dart';
 import 'theme.dart';
+import 'widgets/city_map.dart';
 import 'widgets/common.dart';
 
 class ParkitApp extends StatefulWidget {
-  const ParkitApp({super.key, required this.controller});
+  const ParkitApp({
+    super.key,
+    required this.controller,
+    this.map = CityMap.new,
+  });
 
   /// Owned by this widget: it is started and disposed here.
   final AppController controller;
+
+  /// The 2GIS map when it could start, otherwise the drawing.
+  final CityMapBuilder map;
 
   @override
   State<ParkitApp> createState() => _ParkitAppState();
@@ -49,13 +57,15 @@ class _ParkitAppState extends State<ParkitApp> with WidgetsBindingObserver {
       title: 'Parkit',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: const _Shell(),
+      home: _Shell(map: widget.map),
     ),
   );
 }
 
 class _Shell extends StatelessWidget {
-  const _Shell();
+  const _Shell({required this.map});
+
+  final CityMapBuilder map;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +89,7 @@ class _Shell extends StatelessWidget {
           child: switch (app.tab) {
             _ when app.spaces.isEmpty => _Loading(app: app),
             AppTab.map => switch (app.mapStep) {
-              MapStep.map => const MapScreen(),
+              MapStep.map => MapScreen(map: map),
               MapStep.lot => const LotScreen(),
               MapStep.route => const RouteScreen(),
             },
