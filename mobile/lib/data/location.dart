@@ -24,8 +24,9 @@ class LocationFix {
   final double accuracyM;
 }
 
-/// The phone's position. It is used on the phone only, to measure the
-/// distance to the parking, and is not sent to the server.
+/// The phone's position. The app measures the distance to the parking with
+/// it and never sends it to the Parkit server; only 2GIS gets it, as the
+/// start of the route.
 abstract class LocationSource {
   /// Current access, without asking the driver.
   Future<LocationAccess> check();

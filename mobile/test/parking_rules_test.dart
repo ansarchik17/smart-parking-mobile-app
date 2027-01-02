@@ -109,6 +109,16 @@ void main() {
     expect(formatDistance(15400), '15\u00A0км');
   });
 
+  test('time on the road is whole minutes, never zero', () {
+    expect(formatDriveTime(const Duration(minutes: 3, seconds: 20)), '4 мин');
+    expect(formatDriveTime(const Duration(minutes: 3)), '3 мин');
+    expect(formatDriveTime(Duration.zero), '1 мин');
+    expect(
+      formatDriveTime(const Duration(minutes: 64, seconds: 1)),
+      '1 ч 5 мин',
+    );
+  });
+
   test('plates and phones are normalized', () {
     expect(normalizePlate('777 aba 01'), '777ABA01');
     expect(normalizePlate('777 АВА 01'), '777ABA01'); // Cyrillic letters

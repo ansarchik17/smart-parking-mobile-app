@@ -7,21 +7,21 @@ import 'screens/profile_screen.dart';
 import 'screens/route_screen.dart';
 import 'screens/session_screen.dart';
 import 'theme.dart';
-import 'widgets/city_map.dart';
 import 'widgets/common.dart';
+import 'widgets/maps.dart';
 
 class ParkitApp extends StatefulWidget {
   const ParkitApp({
     super.key,
     required this.controller,
-    this.map = CityMap.new,
+    this.maps = const DrawnMaps(),
   });
 
   /// Owned by this widget: it is started and disposed here.
   final AppController controller;
 
-  /// The 2GIS map when it could start, otherwise the drawing.
-  final CityMapBuilder map;
+  /// 2GIS when it could start, otherwise the drawing.
+  final Maps maps;
 
   @override
   State<ParkitApp> createState() => _ParkitAppState();
@@ -57,15 +57,15 @@ class _ParkitAppState extends State<ParkitApp> with WidgetsBindingObserver {
       title: 'Parkit',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: _Shell(map: widget.map),
+      home: _Shell(maps: widget.maps),
     ),
   );
 }
 
 class _Shell extends StatelessWidget {
-  const _Shell({required this.map});
+  const _Shell({required this.maps});
 
-  final CityMapBuilder map;
+  final Maps maps;
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +89,9 @@ class _Shell extends StatelessWidget {
           child: switch (app.tab) {
             _ when app.spaces.isEmpty => _Loading(app: app),
             AppTab.map => switch (app.mapStep) {
-              MapStep.map => MapScreen(map: map),
+              MapStep.map => MapScreen(maps: maps),
               MapStep.lot => const LotScreen(),
-              MapStep.route => const RouteScreen(),
+              MapStep.route => RouteScreen(maps: maps),
             },
             AppTab.session => const SessionScreen(),
             AppTab.profile => const ProfileScreen(),

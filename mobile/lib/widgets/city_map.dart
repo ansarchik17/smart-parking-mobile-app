@@ -4,13 +4,6 @@ import '../app_controller.dart';
 import '../models.dart';
 import '../theme.dart';
 
-/// The map under the map screen's controls: the 2GIS map or [CityMap].
-typedef CityMapBuilder = Widget Function({
-  required bool showGas,
-  required bool showChargers,
-  required VoidCallback onParkingTap,
-});
-
 /// Drawn stand-in for the 2GIS map: in the browser and in tests, where there
 /// is no 2GIS SDK, and in a build without its key (assets/dgis/README.md).
 class CityMap extends StatelessWidget {

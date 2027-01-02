@@ -6,9 +6,9 @@ import 'data/device_location.dart';
 import 'data/http_parkit_api.dart';
 import 'data/mock_parkit_api.dart';
 import 'data/token_store.dart';
-import 'widgets/city_map.dart';
 import 'widgets/dgis_map_none.dart'
     if (dart.library.ffi) 'widgets/dgis_map.dart';
+import 'widgets/maps.dart';
 
 /// Backend address, for example
 /// `flutter run --dart-define=PARKIT_API=http://192.168.1.10:8000`.
@@ -28,6 +28,6 @@ Future<void> main() async {
       location: DeviceLocation(),
     );
   }
-  final map = await startDgisMap();
-  runApp(ParkitApp(controller: controller, map: map ?? CityMap.new));
+  final maps = await startDgisMaps();
+  runApp(ParkitApp(controller: controller, maps: maps ?? const DrawnMaps()));
 }
