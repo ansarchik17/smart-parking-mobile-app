@@ -1,3 +1,5 @@
+import 'dart:math';
+
 String formatMoney(int amount) {
   final digits = amount.toString();
   final out = StringBuffer();
@@ -29,6 +31,10 @@ String formatDuration(Duration d) {
   final hours = d.inHours, minutes = d.inMinutes % 60;
   return hours == 0 ? '$minutes мин' : '$hours ч $minutes мин';
 }
+
+/// Time on the road, in whole minutes up: `4 мин`, `1 ч 5 мин`.
+String formatDriveTime(Duration d) =>
+    formatDuration(Duration(minutes: max(1, (d.inSeconds / 60).ceil())));
 
 String formatTimer(Duration d) {
   final safe = d.isNegative ? Duration.zero : d;

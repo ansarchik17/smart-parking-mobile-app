@@ -1,10 +1,43 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:parkit/app.dart';
 import 'package:parkit/app_controller.dart';
+import 'package:parkit/data/location.dart';
 import 'package:parkit/data/mock_parkit_api.dart';
 import 'package:parkit/models.dart';
+import 'package:parkit/widgets/maps.dart';
+
+/// Stands for 2GIS on the route screen: the test builds the way itself.
+class _RoadMaps extends DrawnMaps {
+  ValueChanged<RoadRoute?>? onRoute;
+
+  @override
+  Widget route({required ValueChanged<RoadRoute?> onRoute}) {
+    this.onRoute = onRoute;
+    return const SizedBox.expand(key: ValueKey('road-map'));
+  }
+}
+
+/// A phone where the driver has not allowed location yet.
+class _AskingGps implements LocationSource {
+  final fixes = StreamController<LocationFix>.broadcast();
+  var access = LocationAccess.denied;
+
+  @override
+  Future<LocationAccess> check() async => access;
+
+  @override
+  Future<LocationAccess> request() async => access = LocationAccess.granted;
+
+  @override
+  Stream<LocationFix> watch() => fixes.stream;
+
+  @override
+  Future<void> openSettings(LocationAccess access) async {}
+}
 
 void main() {
   // The default test font has square glyphs, so layout checks need real fonts.
@@ -20,6 +53,8 @@ void main() {
     WidgetTester tester, {
     double textScale = 1,
     EntryMode entryMode = EntryMode.plate,
+    Maps maps = const DrawnMaps(),
+    LocationSource? location,
   }) async {
     // The smallest supported screen (NFR-09).
     tester.view
@@ -30,8 +65,8 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final api = MockParkitApi(clock: tester.binding.clock.now)
       ..entryMode = entryMode;
-    final app = AppController(api, location: api);
-    await tester.pumpWidget(ParkitApp(controller: app));
+    final app = AppController(api, location: location ?? api);
+    await tester.pumpWidget(ParkitApp(controller: app, maps: maps));
     await tester.pump();
     return (api, app);
   }
@@ -131,6 +166,52 @@ void main() {
     await settle(tester);
     await tapText(tester, 'Я въехал');
     expect(find.byKey(const ValueKey('timer')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the route says how far the way by road is', (tester) async {
+    final maps = _RoadMaps();
+    await open(tester, textScale: 1.3, maps: maps);
+    await tapText(tester, 'Схема мест');
+    await tapText(tester, 'Маршрут до ближайшего');
+    expect(find.byKey(const ValueKey('road-map')), findsOneWidget);
+    // In a straight line until 2GIS has built the way.
+    expect(find.textContaining('До въезда на парковку, 350'), findsOneWidget);
+
+    maps.onRoute!(
+      const RoadRoute(lengthM: 1240, time: Duration(minutes: 3, seconds: 20)),
+    );
+    await settle(tester);
+    expect(
+      find.text('До въезда на парковку: 1,2\u00A0км, 4 мин'),
+      findsOneWidget,
+    );
+
+    maps.onRoute!(null);
+    await settle(tester);
+    expect(find.textContaining('Не удалось построить маршрут'), findsOneWidget);
+    expect(find.textContaining('До въезда на парковку, 350'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the route asks for location when the driver opens it', (
+    tester,
+  ) async {
+    final gps = _AskingGps();
+    await open(tester, maps: _RoadMaps(), location: gps);
+    await tapText(tester, 'Схема мест');
+    await tapText(tester, 'Маршрут до ближайшего');
+    expect(
+      find.textContaining('Маршрут строится от того места'),
+      findsOneWidget,
+    );
+
+    await tapText(tester, 'Разрешить геолокацию');
+    // 0.0017° north of the parking is 189 m.
+    gps.fixes.add(const LocationFix(GeoPoint(51.13, 71.4305), accuracyM: 10));
+    await settle(tester);
+    expect(find.textContaining('Маршрут строится от того места'), findsNothing);
+    expect(find.textContaining('До въезда на парковку, 189'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

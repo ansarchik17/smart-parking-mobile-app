@@ -4,15 +4,15 @@ import '../app_controller.dart';
 import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
-import '../widgets/city_map.dart';
 import '../widgets/common.dart';
+import '../widgets/maps.dart';
 import '../widgets/schematic.dart';
 import 'demo_sheet.dart';
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, required this.map});
+  const MapScreen({super.key, required this.maps});
 
-  final CityMapBuilder map;
+  final Maps maps;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -31,7 +31,7 @@ class _MapScreenState extends State<MapScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              widget.map(
+              widget.maps.city(
                 showGas: _gas,
                 showChargers: _chargers,
                 onParkingTap: () => app.openStep(MapStep.lot),
