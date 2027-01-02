@@ -4,8 +4,15 @@ import '../app_controller.dart';
 import '../models.dart';
 import '../theme.dart';
 
-/// Drawn stand-in for the 2GIS map. Replace it with the 2GIS SDK widget when
-/// there is a key; the parking marker and the station layers stay the same.
+/// The map under the map screen's controls: the 2GIS map or [CityMap].
+typedef CityMapBuilder = Widget Function({
+  required bool showGas,
+  required bool showChargers,
+  required VoidCallback onParkingTap,
+});
+
+/// Drawn stand-in for the 2GIS map: in the browser and in tests, where there
+/// is no 2GIS SDK, and in a build without its key (assets/dgis/README.md).
 class CityMap extends StatelessWidget {
   const CityMap({
     super.key,
@@ -19,31 +26,65 @@ class CityMap extends StatelessWidget {
   final VoidCallback onParkingTap;
 
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.cover,
-    alignment: Alignment.topCenter,
-    clipBehavior: Clip.hardEdge,
-    child: SizedBox(
-      width: 390,
-      height: 772,
-      child: Stack(
-        children: [
-          const Positioned.fill(child: CustomPaint(painter: _CityPainter())),
-          if (showGas) ...[
-            _station(52, 196, Icons.local_gas_station_rounded, C.gas, 'АЗС'),
-            _station(318, 320, Icons.local_gas_station_rounded, C.gas, 'АЗС'),
-          ],
-          if (showChargers)
-            _station(300, 180, Icons.bolt_rounded, C.ev, 'Зарядка'),
-          Positioned(
-            left: 120,
-            width: 190,
-            top: 236,
-            child: Center(child: _ParkingPin(onTap: onParkingTap)),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      FittedBox(
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        clipBehavior: Clip.hardEdge,
+        child: SizedBox(
+          width: 390,
+          height: 772,
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: CustomPaint(painter: _CityPainter()),
+              ),
+              if (showGas) ...[
+                _station(
+                  52,
+                  196,
+                  Icons.local_gas_station_rounded,
+                  C.gas,
+                  'АЗС',
+                ),
+                _station(
+                  318,
+                  320,
+                  Icons.local_gas_station_rounded,
+                  C.gas,
+                  'АЗС',
+                ),
+              ],
+              if (showChargers)
+                _station(300, 180, Icons.bolt_rounded, C.ev, 'Зарядка'),
+              Positioned(
+                left: 120,
+                width: 190,
+                top: 236,
+                child: Center(child: _ParkingPin(onTap: onParkingTap)),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
+      Positioned(
+        left: 12,
+        bottom: 12,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: C.bg.withValues(alpha: .8),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            'Схема вместо карты 2ГИС',
+            style: body(11, color: C.muted),
+          ),
+        ),
+      ),
+    ],
   );
 
   Widget _station(
@@ -71,6 +112,14 @@ class CityMap extends StatelessWidget {
   );
 }
 
+/// The parking pin on both maps: grey when it is unknown how many spaces are
+/// free, red when none is.
+Color parkingPinColor({required bool stale, required int free}) => stale
+    ? const Color(0xFF4A5068)
+    : free == 0
+    ? const Color(0xFFB5483A)
+    : C.accent;
+
 class _ParkingPin extends StatelessWidget {
   const _ParkingPin({required this.onTap});
 
@@ -81,11 +130,7 @@ class _ParkingPin extends StatelessWidget {
     final app = AppScope.of(context);
     final stale = app.stale;
     final free = app.count(SpaceStatus.free);
-    final color = stale
-        ? const Color(0xFF4A5068)
-        : free == 0
-        ? const Color(0xFFB5483A)
-        : C.accent;
+    final color = parkingPinColor(stale: stale, free: free);
     return Semantics(
       button: true,
       label: stale

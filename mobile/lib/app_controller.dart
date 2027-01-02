@@ -83,6 +83,9 @@ class AppController extends ChangeNotifier {
     return fix == null || p == null ? null : distanceM(fix.point, p.location);
   }
 
+  /// Where the phone is, or null without a position.
+  GeoPoint? get driverLocation => _fix?.point;
+
   /// Error of the last position in meters, or null without a position.
   double? get locationAccuracyM => _fix?.accuracyM;
 
